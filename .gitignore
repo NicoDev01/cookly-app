@@ -64,3 +64,4 @@ docs/competitors/
 graphify-out/
 .codebase-memory/
 .graphifyignore
+*.tsbuildinfo
