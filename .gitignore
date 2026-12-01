@@ -59,3 +59,8 @@ reports/
 
 # Lokale Konkurrenz-Screenshots (groß, nicht fürs Repo)
 docs/competitors/
+
+# Local AI tooling output (not part of the app)
+graphify-out/
+.codebase-memory/
+.graphifyignore
