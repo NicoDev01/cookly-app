@@ -30,16 +30,20 @@ function layout(paragraphs: string[], footer: string) {
 </table></td></tr></table></body></html>`;
 }
 
-const SERVICE_FOOTER = "Du bekommst diese Mail, weil du ein Cookly-Konto hast. Fragen? Antworte einfach auf diese Mail.";
+/** Preis wie in convex/stripe.ts (pro_monthly) und auf der Website. */
+const PRO_MONTHLY_PRICE = "2,99 €";
+/** Wird bisher von Hand gutgeschrieben (Zähler in usageStats senken), siehe docs/IMPORT_BONUS_PLAN_2026-12.md. */
+const FEEDBACK_BONUS = 10;
+
+const SERVICE_FOOTER ="Du bekommst diese Mail, weil du ein Cookly-Konto hast. Fragen? Antworte einfach auf diese Mail.";
 
 export function welcomeEmail(name: string): EmailContent {
   const hello = name ? `Hallo ${escapeHtml(name)},` : "Hallo,";
   const textHello = name ? `Hallo ${name},` : "Hallo,";
   const lines = [
     "schön, dass du da bist! Mit Cookly sammelst du Rezepte aus Instagram, TikTok, Facebook, Websites und Fotos an einem Ort.",
-    "So geht's am schnellsten: Bei einem Rezept-Video auf „Teilen“ tippen und Cookly wählen. Zutaten und Schritte landen automatisch in deinem Kochbuch.",
-    `Kostenlos hast du ${FREE_LIMITS.LINK_IMPORTS} Imports aus Social Media und Web und ${FREE_LIMITS.PHOTO_SCANS} Foto-Scans.`,
-    "Wenn etwas nicht klappt oder du eine Idee hast: Antworte einfach auf diese Mail, sie kommt direkt bei mir an.",
+    `Genieß das Beste an Cookly: Du hast ${FREE_LIMITS.LINK_IMPORTS} Imports und ${FREE_LIMITS.PHOTO_SCANS} Foto-Scans kostenlos. Importiere mit nur einem Klick all deine Lieblingsrezepte.`,
+    "Wenn etwas nicht klappt oder du eine Idee hast, antworte einfach auf diese Mail. Sie kommt direkt bei mir an, und ich lese wirklich jede Mail.",
   ];
   return {
     subject: "Willkommen bei Cookly",
@@ -49,15 +53,17 @@ export function welcomeEmail(name: string): EmailContent {
 }
 
 export function limitReachedEmail(name: string, feature: LimitFeature, limit: number): EmailContent {
-  const what = feature === "link_imports" ? "Imports aus Social Media und Web" : "Foto-Scans";
+  const what = feature === "link_imports" ? "Imports" : "Foto-Scans";
   const hello = name ? `Hallo ${name},` : "Hallo,";
   const lines = [
-    `du hast alle ${limit} kostenlosen ${what} genutzt. Deine gespeicherten Rezepte bleiben natürlich alle erhalten.`,
-    "Mit Cookly Pro importierst du ohne Limit. Du findest Pro in der App unter Profil.",
-    "Erzähl mir gern, wie du Cookly nutzt und was dir fehlt: Antworte einfach auf diese Mail.",
+    `wow, du bist wirklich ein Power-User! Leider sind alle deine ${limit} kostenlosen ${what} verbraucht.`,
+    "Aber keine Sorge: Alle deine gespeicherten Rezepte bleiben natürlich jederzeit erhalten.",
+    `Mit Cookly Pro gibt es kein Limit mehr, für nur ${PRO_MONTHLY_PRICE} im Monat. Du findest Pro in der App unter Profil.`,
+    "Schreib mir einfach, wie du Cookly nutzt und was dir vielleicht noch fehlt. Ich lese wirklich jede Mail.",
+    `Über dein Feedback freue ich mich nicht nur riesig, ich schenke dir dafür auch ${FEEDBACK_BONUS} Gratis-${what}.`,
   ];
   return {
-    subject: `Du hast alle ${limit} kostenlosen ${what} genutzt`,
+    subject: `Deine ${limit} kostenlosen ${what} sind verbraucht`,
     html: layout([escapeHtml(hello), ...lines.map(escapeHtml), "Danke, dass du Cookly so viel nutzt!<br>Nico von Cookly"], SERVICE_FOOTER),
     text: [hello, "", ...lines.flatMap((line) => [line, ""]), "Danke, dass du Cookly so viel nutzt!", "Nico von Cookly", "", SERVICE_FOOTER].join("\n"),
   };

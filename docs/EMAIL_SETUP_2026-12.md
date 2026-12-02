@@ -25,6 +25,10 @@ zweites Einreihen, derselbe Schlüssel geht als `Idempotency-Key` an Resend (24 
 Adresse und Name werden erst beim Versand gelesen. Gelöschte Konten bekommen nichts.
 Texte: `convex/lib/emailTemplates.ts`.
 
+Die Limit-Mail verspricht 10 Gratis-Imports bzw. -Scans für Feedback. Bis der Bonus-Plan
+(`docs/IMPORT_BONUS_PLAN_2026-12.md`) gebaut ist, von Hand gutschreiben: im Convex-Dashboard (Prod) beim Nutzer
+`usageStats.linkImports` bzw. `usageStats.photoScans` um 10 senken. Eine zweite Limit-Mail kommt dadurch nicht.
+
 Bestehende Konten bekommen keine Willkommensmail nachträglich, und wer das Limit schon vor dem Deploy erreicht hat
 (Mia, 01.12.), bekommt keine Limit-Mail.
 
@@ -36,20 +40,8 @@ Bestehende Konten bekommen keine Willkommensmail nachträglich, und wer das Limi
    [Apple-Doku](https://developer.apple.com/help/account/capabilities/configure-private-email-relay-service/)
 2. **Gmail-Filter:** Suche `to:hallo@cookly-app.com` → Filter erstellen → Label „Cookly“ anwenden
    (optional „Posteingang überspringen“).
-3. **Datenschutzerklärung** auf cookly-app.com/privacy um den Abschnitt unten ergänzen und die Kontaktadresse auf
-   `hallo@cookly-app.com` umstellen.
-
-### Textvorschlag Datenschutzerklärung
-
-> **E-Mail-Kommunikation.** Wir senden dir E-Mails, die für dein Konto nötig sind: einen Code zum Zurücksetzen
-> deines Passworts, eine Willkommensmail nach der Registrierung und einen Hinweis, wenn du ein kostenloses
-> Kontingent ausgeschöpft hast. Dafür verarbeiten wir deine E-Mail-Adresse, deinen Vornamen und den Anlass der
-> Mail. Der Versand erfolgt über Resend (Plus Five Five, Inc., USA). Wenn du uns an hallo@cookly-app.com schreibst,
-> wird deine Nachricht über ImprovMX an unser Postfach weitergeleitet. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b
-> DSGVO, für die Willkommens- und Kontingentmail Art. 6 Abs. 1 lit. f DSGVO (Information über dein Konto).
-> Werbe-Mails senden wir nur mit deiner Einwilligung.
-
-Firmenname und Sitz von Resend und ImprovMX vor Veröffentlichung im jeweiligen Impressum bzw. AVV prüfen.
+3. **Datenschutzerklärung:** erledigt 02.12.2026 (cookly-website, Abschnitt 10 „Benachrichtigungen und E-Mails“,
+   Kontakt `hallo@cookly-app.com`).
 
 ## Später: Kampagnen
 
