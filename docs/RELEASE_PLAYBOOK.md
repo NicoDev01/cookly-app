@@ -74,7 +74,7 @@ Von Nico in den Konsolen zu erledigen:
 - [ ] **Small Business Program:** Sobald Apple bestätigt, in RevenueCat das Startdatum unter
       „Apple Small Business Program“ eintragen, sonst rechnet RevenueCat mit 30 % Provision.
 - [ ] **Convex-Usage-Basiswert** jetzt notieren (vor 1.4.21).
-- [ ] **Brevo-Vorlagen und PostHog-Umfragen** anlegen (`docs/GROWTH_FOUNDATION.md`), falls noch nicht geschehen.
+- [ ] **PostHog-Umfragen** anlegen (`docs/GROWTH_FOUNDATION.md`), falls noch nicht geschehen. Mails: `docs/EMAIL_SETUP_2026-12.md`.
 - [ ] Optional: App-Store-Connect-API-Key in RevenueCat hinterlegen (Produktstatus, Preisimport).
 
 Bekannte technische Lücken (Entscheidung offen):

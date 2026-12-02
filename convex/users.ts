@@ -6,7 +6,7 @@ import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { hasProAccess, setProviderStatus, upsertEntitlement } from "./billing";
 import { internal } from "./_generated/api";
-import { enqueueIntegration } from "./integrations";
+import { queueLimitReachedEmail, queueWelcomeEmail } from "./email";
 
 // ============================================================
 // HELPER
@@ -235,27 +235,15 @@ export const createOrSyncUser = mutation({
         updatedAt: now,
       });
 
-      if (email) {
-        await enqueueIntegration(ctx, "brevo", "contact", `contact:${authUserDoc._id}:sync:${now}`, {
-          email,
-          updateEnabled: true,
-          attributes: {
-            COOKLY_USER_ID: billingUserId,
-            FIRSTNAME: name,
-            CREATED_AT: new Date(authUserDoc.createdAt ?? now).toISOString(),
-            PLAN: authUserDoc.subscription ?? "free",
-            LIFECYCLE_STAGE: authUserDoc.lifecycleStage ?? "registered",
-          },
-        });
-        await ctx.scheduler.runAfter(0, internal.integrations.processJobs);
-      }
+      // Einmal pro Konto (dedupeKey welcome:<userId>); bestehende Konten laufen nie durch diesen Zweig.
+      if (authUserDoc.email ?? email) await queueWelcomeEmail(ctx, authUserDoc._id);
 
       return authUserDoc._id;
     }
 
     // Convex Auth legt den users-Eintrag beim Login selbst an. Fehlt er, wurde das Konto
     // gelöscht und der Client hält noch ein gültiges JWT – nicht neu anlegen (sonst
-    // entsteht nach der Kontolöschung ein Geister-Nutzer samt Brevo-Kontakt).
+    // entsteht nach der Kontolöschung ein Geister-Nutzer samt Willkommensmail).
     throw new Error("NOT_AUTHENTICATED");
   },
 });
@@ -303,20 +291,6 @@ export const updateOnboarding = mutation({
       notificationsEnabled: args.notificationsEnabled ?? user.notificationsEnabled,
       updatedAt: Date.now(),
     });
-    if (user.email) {
-      await enqueueIntegration(ctx, "brevo", "contact", `contact:${user._id}:onboarding:${Date.now()}`, {
-        email: user.email,
-        updateEnabled: true,
-        attributes: {
-          COOKLY_USER_ID: user.billingUserId ?? String(user._id),
-          FIRSTNAME: args.name ?? user.name,
-          ONBOARDING_GOAL: args.onboardingGoal ?? user.onboardingGoal,
-          PLAN: user.subscription ?? "free",
-          LIFECYCLE_STAGE: "onboarding",
-        },
-      });
-      await ctx.scheduler.runAfter(0, internal.integrations.processJobs);
-    }
   },
 });
 
@@ -376,14 +350,6 @@ export const touchActivity = mutation({
       lifecycleStage: reactivated ? "engaged" : user.lifecycleStage,
       updatedAt: now,
     });
-    if (reactivated && user.email) {
-      await enqueueIntegration(ctx, "brevo", "event", `reactivated:${user._id}:${now}`, {
-        event_name: "cookly_user_reactivated",
-        identifiers: { email_id: user.email },
-        contact_properties: { COOKLY_USER_ID: user.billingUserId ?? String(user._id) },
-      });
-      await ctx.scheduler.runAfter(0, internal.integrations.processJobs);
-    }
   },
 });
 
@@ -524,6 +490,9 @@ export const incrementUsageCounter = internalMutation({
     }
 
     await ctx.db.patch(user._id, { ...updates, updatedAt: Date.now() });
+    const next = args.feature === "link_imports" ? (currentStats.linkImports || 0) + 1 : (currentStats.photoScans || 0) + 1;
+    const limit = args.feature === "link_imports" ? FREE_LIMITS.LINK_IMPORTS : FREE_LIMITS.PHOTO_SCANS;
+    if (next === limit) await queueLimitReachedEmail(ctx, user, args.feature, limit);
   },
 });
 

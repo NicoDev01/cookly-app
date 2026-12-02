@@ -393,10 +393,10 @@ export default function SubscribePage() {
           </div>
           <div className="pt-2">
             <a 
-              href="mailto:aimpact.agency@gmail.com"
+              href="mailto:hallo@cookly-app.com"
               className="text-xs font-bold text-primary hover:underline underline-offset-4"
             >
-              Fragen? aimpact.agency@gmail.com
+              Fragen? hallo@cookly-app.com
             </a>
           </div>
         </div>

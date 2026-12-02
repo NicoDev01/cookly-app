@@ -160,15 +160,9 @@ export const setStatusAdmin = internalMutation({
           impressionCount: 0,
         });
       }
-      if (campaign.channel === "email" && user.email) {
-        await enqueueIntegration(ctx, "brevo", "email_campaign", `campaign:${campaign._id}:${user._id}`, {
-          to: [{ email: user.email, name: user.name }],
-          subject: campaign.title,
-          htmlContent: `<p>${campaign.body.replace(/[<>&]/g, "")}</p>${campaign.ctaDeepLink ? `<p><a href="${campaign.ctaDeepLink}">${campaign.ctaLabel ?? "Cookly öffnen"}</a></p>` : ""}`,
-          headers: { "X-Cookly-Campaign": String(campaign._id) },
-          tags: [String(campaign._id)],
-        });
-      }
+      // E-Mail-Kampagnen sind aus, bis die App eine Einwilligung für Werbe-Mails erfragt
+      // (geplant über Resend Broadcasts). Brevo wird seit 12/2026 nicht mehr genutzt.
+      if (campaign.channel === "email") continue;
       if (campaign.channel === "push" && user.notificationsEnabled) {
         const devices = await ctx.db.query("pushDevices")
           .withIndex("by_user_enabled", (q) => q.eq("userId", user._id).eq("enabled", true))
@@ -197,34 +191,6 @@ export const setStatusAdmin = internalMutation({
       });
     }
     await ctx.scheduler.runAfter(0, internal.integrations.processJobs);
-  },
-});
-
-export const recordExternalDelivery = internalMutation({
-  args: {
-    billingUserId: v.optional(v.string()),
-    email: v.optional(v.string()),
-    campaignId: v.id("campaigns"),
-    event: v.union(v.literal("impression"), v.literal("clicked"), v.literal("converted")),
-  },
-  handler: async (ctx, args) => {
-    const user = args.billingUserId
-      ? await ctx.db.query("users").withIndex("by_billingUserId", (q) => q.eq("billingUserId", args.billingUserId)).unique()
-      : args.email
-        ? await ctx.db.query("users").withIndex("email", (q) => q.eq("email", args.email)).first()
-        : null;
-    if (!user) return;
-    const delivery = await ctx.db.query("campaignDeliveries")
-      .withIndex("by_campaign_user", (q) => q.eq("campaignId", args.campaignId).eq("userId", user._id))
-      .unique();
-    if (!delivery) return;
-    const now = Date.now();
-    await ctx.db.patch(delivery._id, {
-      impressionCount: delivery.impressionCount + (args.event === "impression" ? 1 : 0),
-      ...(args.event === "impression" ? { lastShownAt: now } : {}),
-      ...(args.event === "clicked" ? { clickedAt: now } : {}),
-      ...(args.event === "converted" ? { convertedAt: now } : {}),
-    });
   },
 });
 

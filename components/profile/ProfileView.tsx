@@ -13,7 +13,7 @@ import { ONB_IMG } from '../onboarding/onboardingData';
 import { LiquidMetalBorder } from '../ui/liquid-metal-border';
 import { PEARL_BORDER } from '../ui/pearlBorder';
 
-const SUPPORT_MAIL = 'aimpact.agency@gmail.com';
+const SUPPORT_MAIL = 'hallo@cookly-app.com';
 
 /** Die Felder aus users.getCurrentUser, die das Profil braucht. */
 export type ProfileUser = {

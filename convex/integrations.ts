@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
+import { deliverUserEmail } from "./email";
 import {
   internalAction,
   internalMutation,
@@ -8,7 +9,7 @@ import {
   type MutationCtx,
 } from "./_generated/server";
 
-type Provider = "posthog" | "brevo" | "fcm" | "sentry" | "stripe" | "revenuecat";
+type Provider = "posthog" | "resend" | "fcm" | "sentry" | "stripe" | "revenuecat";
 
 export async function enqueueIntegration(
   ctx: MutationCtx,
@@ -37,10 +38,10 @@ export async function enqueueIntegration(
 }
 
 // Endgültig fehlgeschlagene Jobs enthalten Nutzerdaten im Payload; manuell aufräumbar per
-// `npx convex run integrations:deleteFailedJobs '{"provider":"brevo"}' --prod`.
+// `npx convex run integrations:deleteFailedJobs '{"provider":"resend"}' --prod`.
 export const deleteFailedJobs = internalMutation({
   args: {
-    provider: v.union(v.literal("posthog"), v.literal("brevo"), v.literal("fcm"), v.literal("sentry"), v.literal("stripe"), v.literal("revenuecat")),
+    provider: v.union(v.literal("posthog"), v.literal("brevo"), v.literal("resend"), v.literal("fcm"), v.literal("sentry"), v.literal("stripe"), v.literal("revenuecat")),
     dryRun: v.optional(v.boolean()),
   },
   handler: async (ctx, { provider, dryRun }) => {
@@ -142,27 +143,7 @@ const googleAccessToken = async () => {
   return (await response.json() as { access_token: string }).access_token;
 };
 
-const deliver = async (provider: Provider, kind: string, payload: unknown) => {
-  if (provider === "brevo") {
-    const apiKey = process.env.BREVO_API_KEY;
-    if (!apiKey) throw new Error("BREVO_API_KEY not configured");
-    const path = kind === "contact" ? "contacts" : kind === "email_campaign" ? "smtp/email" : "events";
-    const body = kind === "email_campaign"
-      ? {
-          sender: { email: process.env.BREVO_SENDER_EMAIL, name: "Cookly" },
-          ...(payload as object),
-        }
-      : payload;
-    if (kind === "email_campaign" && !process.env.BREVO_SENDER_EMAIL) {
-      throw new Error("BREVO_SENDER_EMAIL not configured");
-    }
-    await jsonRequest(`https://api.brevo.com/v3/${path}`, {
-      method: "POST",
-      headers: { "api-key": apiKey, "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    return;
-  }
+const deliver = async (provider: string, kind: string, payload: unknown) => {
   if (provider === "posthog") {
     const apiKey = process.env.POSTHOG_PROJECT_KEY;
     if (!apiKey) throw new Error("POSTHOG_PROJECT_KEY not configured");
@@ -201,7 +182,8 @@ export const processJobs = internalAction({
       const job = await ctx.runMutation(internal.integrations.claim, { id: item._id });
       if (!job) continue;
       try {
-        await deliver(job.provider, job.kind, job.payload);
+        if (job.provider === "resend") await deliverUserEmail(ctx, job.dedupeKey, job.payload);
+        else await deliver(job.provider, job.kind, job.payload);
         await ctx.runMutation(internal.integrations.finish, { id: job._id });
       } catch (error) {
         await ctx.runMutation(internal.integrations.finish, {

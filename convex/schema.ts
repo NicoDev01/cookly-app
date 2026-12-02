@@ -344,7 +344,9 @@ export default defineSchema({
   integrationJobs: defineTable({
     provider: v.union(
       v.literal("posthog"),
+      // brevo: nur noch Altdaten, seit 12/2026 läuft der Mailversand über resend.
       v.literal("brevo"),
+      v.literal("resend"),
       v.literal("fcm"),
       v.literal("sentry"),
       v.literal("stripe"),

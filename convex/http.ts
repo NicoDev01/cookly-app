@@ -3,7 +3,6 @@ import { httpAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import Stripe from "stripe";
 import { auth } from "./auth";
-import type { Id } from "./_generated/dataModel";
 import { sanitizeConvexValue } from "./billingModel";
 import { detectImportTarget } from "../utils/importTarget";
 import { hashShareToken, mapShareImportError, parseBearerToken, parseShareImportBody, sharedTextFor } from "./lib/shareImport";
@@ -250,42 +249,6 @@ http.route({
     } catch (error) {
       return json({ error: error instanceof Error ? error.message : "Invalid cost" }, 400);
     }
-  }),
-});
-
-http.route({
-  path: "/brevo/webhook",
-  method: "POST",
-  handler: httpAction(async (ctx, request) => {
-    const secret = process.env.BREVO_WEBHOOK_SECRET;
-    if (!secret || request.headers.get("x-cookly-webhook-secret") !== secret) {
-      return new Response("Unauthorized", { status: 401 });
-    }
-    const payload = await request.json() as Record<string, unknown>;
-    const occurredAt = typeof payload.ts_event === "number" ? payload.ts_event * 1_000 : Date.now();
-    await ctx.runMutation(internal.analytics.recordInternal, {
-      eventId: `brevo:${String(payload["message-id"] ?? crypto.randomUUID())}:${String(payload.event ?? "unknown")}`,
-      name: `email_${String(payload.event ?? "unknown").replace(/[^a-z0-9_]/gi, "_").toLowerCase()}`,
-      version: 1,
-      billingUserId: typeof payload.COOKLY_USER_ID === "string" ? payload.COOKLY_USER_ID : undefined,
-      platform: "server",
-      properties: payload,
-      occurredAt,
-    });
-    const tags = Array.isArray(payload.tags) ? payload.tags : [];
-    const campaignId = tags.find((tag): tag is string => typeof tag === "string");
-    const billingUserId = typeof payload.COOKLY_USER_ID === "string" ? payload.COOKLY_USER_ID : undefined;
-    const email = typeof payload.email === "string" ? payload.email : undefined;
-    const event = String(payload.event ?? "").toLowerCase();
-    if (campaignId && (billingUserId || email) && ["delivered", "opened", "click"].includes(event)) {
-      await ctx.runMutation(internal.marketing.recordExternalDelivery, {
-        campaignId: campaignId as Id<"campaigns">,
-        billingUserId,
-        email,
-        event: event === "click" ? "clicked" : "impression",
-      });
-    }
-    return json({ ok: true });
   }),
 });
 

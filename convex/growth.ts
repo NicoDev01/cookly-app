@@ -1,34 +1,6 @@
 import { v } from "convex/values";
 
-import { internal } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
-import { enqueueIntegration } from "./integrations";
-
-const contactPayload = (user: {
-  _id: unknown; billingUserId?: string; email?: string; name?: string;
-  createdAt?: number; onboardingGoal?: string; subscription?: string;
-  subscriptionStatus?: string; lifecycleStage?: string; lastActiveAt?: number;
-  firstRecipeAt?: number; lastRecipeAt?: number; usageStats?: {
-    linkImports?: number; photoScans?: number;
-  };
-}) => ({
-  email: user.email,
-  updateEnabled: true,
-  attributes: {
-    COOKLY_USER_ID: user.billingUserId ?? String(user._id),
-    FIRSTNAME: user.name,
-    CREATED_AT: user.createdAt ? new Date(user.createdAt).toISOString() : undefined,
-    ONBOARDING_GOAL: user.onboardingGoal,
-    PLAN: user.subscription ?? "free",
-    SUBSCRIPTION_STATUS: user.subscriptionStatus ?? "active",
-    LAST_ACTIVE_AT: user.lastActiveAt ? new Date(user.lastActiveAt).toISOString() : undefined,
-    FIRST_RECIPE_AT: user.firstRecipeAt ? new Date(user.firstRecipeAt).toISOString() : undefined,
-    LAST_RECIPE_AT: user.lastRecipeAt ? new Date(user.lastRecipeAt).toISOString() : undefined,
-    LINK_IMPORTS_USED: user.usageStats?.linkImports ?? 0,
-    PHOTO_SCANS_USED: user.usageStats?.photoScans ?? 0,
-    LIFECYCLE_STAGE: user.lifecycleStage ?? "registered",
-  },
-});
 
 export const backfillUsers = internalMutation({
   args: { cursor: v.optional(v.string()) },
@@ -47,9 +19,7 @@ export const backfillUsers = internalMutation({
         updatedAt: Date.now(),
       };
       await ctx.db.patch(user._id, patch);
-      if (user.email) await enqueueIntegration(ctx, "brevo", "contact", `backfill:${user._id}`, contactPayload({ ...user, ...patch }));
     }
-    if (page.page.some((user) => user.email)) await ctx.scheduler.runAfter(0, internal.integrations.processJobs);
     return { cursor: page.continueCursor, done: page.isDone, processed: page.page.length };
   },
 });
@@ -63,15 +33,7 @@ export const markDormantUsers = internalMutation({
     ).take(100);
     for (const user of users) {
       await ctx.db.patch(user._id, { lifecycleStage: "dormant", updatedAt: Date.now() });
-      if (user.email) {
-        await enqueueIntegration(ctx, "brevo", "event", `dormant:${user._id}:${new Date().toISOString().slice(0, 10)}`, {
-          event_name: "cookly_user_dormant",
-          identifiers: { email_id: user.email },
-          contact_properties: { COOKLY_USER_ID: user.billingUserId ?? String(user._id) },
-        });
-      }
     }
-    if (users.length) await ctx.scheduler.runAfter(0, internal.integrations.processJobs);
     return users.length;
   },
 });
@@ -109,19 +71,6 @@ export const recordStripeEvent = internalMutation({
         });
         if (clickedCampaign) await ctx.db.patch(clickedCampaign._id, { convertedAt: Date.now() });
       }
-    }
-    if (user?.email && ["invoice.paid", "invoice.payment_failed", "customer.subscription.deleted"].includes(args.eventType)) {
-      const event = args.eventType === "invoice.paid"
-        ? "cookly_subscription_started"
-        : args.eventType === "invoice.payment_failed"
-          ? "cookly_payment_failed"
-          : "cookly_subscription_cancelled";
-      await enqueueIntegration(ctx, "brevo", "event", `stripe:${args.eventId}:${event}`, {
-        event_name: event,
-        identifiers: { email_id: user.email },
-        contact_properties: { COOKLY_USER_ID: user.billingUserId ?? String(user._id) },
-      });
-      await ctx.scheduler.runAfter(0, internal.integrations.processJobs);
     }
   },
 });

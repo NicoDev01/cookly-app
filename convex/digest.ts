@@ -6,7 +6,7 @@ import { type DigestData, berlinTime, countShareExtension, isDigestHour, renderD
 import { PROVIDER_BUDGETS, providerDailyLimit } from "./rateLimiter";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DEFAULT_FROM = "Cookly Digest <onboarding@resend.dev>";
+const DEFAULT_FROM = "Cookly Digest <hallo@cookly-app.com>";
 
 // Einmal täglich: begrenzte, indexierte Reads über die letzten 24 Stunden.
 export const collect = internalQuery({

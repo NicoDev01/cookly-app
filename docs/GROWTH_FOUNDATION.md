@@ -20,30 +20,14 @@ In der Production-Deployment-Umgebung setzen:
 ```text
 POSTHOG_PROJECT_KEY
 POSTHOG_HOST
-BREVO_API_KEY
-BREVO_SENDER_EMAIL
+RESEND_API_KEY
 FCM_PROJECT_ID
 FCM_SERVICE_ACCOUNT_JSON
 COOKLY_ADMIN_TOKEN
-BREVO_WEBHOOK_SECRET
 ```
 
-Der Brevo-Webhook zeigt auf:
-
-```text
-https://<deployment>.convex.site/brevo/webhook
-```
-
-Header:
-
-```text
-x-cookly-webhook-secret: <BREVO_WEBHOOK_SECRET>
-```
-
-In Brevo müssen einmalig die Templates und Automationen für Willkommen,
-Aktivierung, Limitwarnung, Reaktivierung, Zahlungsfehler und Kündigung angelegt
-werden. Cookly synchronisiert Kontakte und sendet die zugehörigen
-`cookly_*`-Verhaltensereignisse bereits automatisch.
+Nutzer-Mails (Passwort-Code, Willkommen, Limit) laufen seit 12/2026 über Resend, siehe
+`docs/EMAIL_SETUP_2026-12.md`. Brevo wird nicht mehr genutzt.
 
 In PostHog müssen einmalig die gewünschten Surveys angelegt und auf die bereits
 erfassten Ereignisse ausgerichtet werden: Onboarding-Ziel, Import-CSAT,

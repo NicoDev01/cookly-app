@@ -106,7 +106,7 @@ export const snapshot = internalQuery({
       !knownEvents.has(event.name) && !/^(email_|synthetic_)/.test(event.name)
     ).length;
     const integrations = Object.fromEntries(
-      ["posthog", "brevo", "fcm", "sentry", "stripe", "revenuecat"].map((provider) => {
+      ["posthog", "resend", "fcm", "sentry", "stripe", "revenuecat"].map((provider) => {
         const relevant = jobs.filter((job) => job.provider === provider);
         return [provider, {
           failed: relevant.filter((job) => job.status === "failed").length,

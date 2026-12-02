@@ -5,9 +5,10 @@ import { ConvexError } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
 import { Apple } from "./appleAuth";
 import { duplicateEmailCandidates } from "./lib/authEmail";
+import { ResendOTPPasswordReset } from "./passwordReset";
 
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
-  providers: [Password, Google, Apple],
+  providers: [Password({ reset: ResendOTPPasswordReset }), Google, Apple],
   callbacks: {
     async afterUserCreatedOrUpdated(ctx, { userId, existingUserId, provider, profile }) {
       // Verhindert ein zweites Konto per Passwort-Registrierung, wenn die E-Mail

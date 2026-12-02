@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { FREE_LIMITS } from "./constants";
+import { queueLimitReachedEmail } from "./email";
 import { consumeProviderBudget, consumeRateLimit, type ProviderBudget, type RateLimitBucket } from "./rateLimiter";
 import { adjustCategoryCount, ensureCategoryExists, insertRecipe } from "./recipes";
 import { storeAnalyticsEvent } from "./analytics";
@@ -113,15 +114,7 @@ async function incrementUsage(ctx: Parameters<typeof insertRecipe>[0], user: Doc
     },
     updatedAt: Date.now(),
   });
-  if (user.email && (next === 48 || next === limit(feature))) {
-    const event = next === 48 ? "cookly_limit_warning" : "cookly_limit_reached";
-    await enqueueIntegration(ctx, "brevo", "event", `${event}:${user._id}:${feature}`, {
-      event_name: event,
-      identifiers: { email_id: user.email },
-      contact_properties: { COOKLY_USER_ID: user.billingUserId ?? String(user._id) },
-      event_properties: { feature, current: next, limit: limit(feature) },
-    });
-  }
+  if (next === limit(feature)) await queueLimitReachedEmail(ctx, user, feature, limit(feature));
 }
 
 function providerCosts(value: Provider): ProviderBudget[] {
@@ -140,7 +133,7 @@ async function trackImport(
   operation: Doc<"importOperations">,
   name: string,
   extraProperties: Record<string, unknown> = {},
-  /** Nur im eigenen Convex-Event, nicht an PostHog oder Brevo (z. B. Fehlertexte). */
+  /** Nur im eigenen Convex-Event, nicht an PostHog (z. B. Fehlertexte). */
   internalProperties: Record<string, unknown> = {},
 ) {
   const occurredAt = Date.now();
@@ -175,14 +168,6 @@ async function trackImport(
     personProperties: { plan: user.subscription ?? "free" },
     timestamp: new Date(occurredAt).toISOString(),
   });
-  if (user.email && ["import_succeeded", "import_failed"].includes(name)) {
-    await enqueueIntegration(ctx, "brevo", "event", `${operation.operationId}:brevo:${name}`, {
-      event_name: `cookly_${name}`,
-      identifiers: { email_id: user.email },
-      contact_properties: { COOKLY_USER_ID: user.billingUserId ?? String(user._id) },
-      event_properties: { operationId: operation.operationId, provider: operation.provider, ...properties },
-    });
-  }
   await ctx.scheduler.runAfter(0, internal.integrations.processJobs);
 }
 
