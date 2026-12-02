@@ -42,13 +42,15 @@ export function welcomeEmail(name: string): EmailContent {
   const textHello = name ? `Hallo ${name},` : "Hallo,";
   const lines = [
     "schön, dass du da bist! Mit Cookly sammelst du Rezepte aus Instagram, TikTok, Facebook, Websites und Fotos an einem Ort.",
-    `Genieß das Beste an Cookly: Du hast ${FREE_LIMITS.LINK_IMPORTS} Imports und ${FREE_LIMITS.PHOTO_SCANS} Foto-Scans kostenlos. Importiere mit nur einem Klick all deine Lieblingsrezepte.`,
-    "Wenn etwas nicht klappt oder du eine Idee hast, antworte einfach auf diese Mail. Sie kommt direkt bei mir an, und ich lese wirklich jede Mail.",
+    `Und das Beste: Du hast sogar ${FREE_LIMITS.LINK_IMPORTS} Imports und ${FREE_LIMITS.PHOTO_SCANS} Foto-Scans gratis. Importiere mit nur einem Klick all deine Lieblingsrezepte.`,
+    "Wenn etwas nicht klappt oder du Ideen oder Anregungen hast, antworte gern einfach auf diese Mail. Sie kommt direkt bei mir an und ich lese wirklich jede Mail!",
+    "Viel Spaß beim Kochen",
+    "Nico von Cookly",
   ];
   return {
     subject: "Willkommen bei Cookly",
-    html: layout([hello, ...lines.map(escapeHtml), "Viel Spaß beim Kochen<br>Nico von Cookly"], SERVICE_FOOTER),
-    text: [textHello, "", ...lines.flatMap((line) => [line, ""]), "Viel Spaß beim Kochen", "Nico von Cookly", "", SERVICE_FOOTER].join("\n"),
+    html: layout([hello, ...lines.map(escapeHtml)], SERVICE_FOOTER),
+    text: [textHello, "", ...lines.flatMap((line) => [line, ""]), SERVICE_FOOTER].join("\n"),
   };
 }
 
