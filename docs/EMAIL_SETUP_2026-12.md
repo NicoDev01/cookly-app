@@ -29,6 +29,9 @@ Texte: `convex/lib/emailTemplates.ts`.
 Die Limit-Mail verspricht 10 Gratis-Imports bzw. -Scans für Feedback. Gutschreiben mit `grants:grant`
 (siehe `docs/IMPORT_BONUS_PLAN_2026-12.md`, Abschnitt „So schenkst du Imports“).
 
+Limit-Mail für ein Konto sperren (z. B. nach einer persönlichen Mail):
+`npx convex run email:suppressLimitEmail '{"userId":"..."}' --prod` (optional `"feature"`). Gesperrt: Mia (03.12.2026).
+
 Bestehende Konten bekommen keine Willkommensmail nachträglich, und wer das Limit schon vor dem Deploy erreicht hat
 (Mia, 01.12.), bekommt keine Limit-Mail.
 

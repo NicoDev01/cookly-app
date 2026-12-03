@@ -48,7 +48,8 @@ test("every server limit check uses the per-account limit", () => {
 
 test("limit mail is sent at most once per account and feature", () => {
   const email = read("convex/email.ts");
-  assert.match(email, /`limit_reached:\$\{user\._id\}:\$\{feature\}`/);
+  assert.match(email, /`limit_reached:\$\{userId\}:\$\{feature\}`/);
+  assert.match(email, /queueUserEmail\(ctx, limitEmailKey\(user\._id, feature\)/);
   assert.match(email, /`bonus_granted:\$\{batchId\}:\$\{user\._id\}`/);
 });
 

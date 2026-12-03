@@ -2,7 +2,7 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { internalQuery, type ActionCtx, type MutationCtx } from "./_generated/server";
+import { internalMutation, internalQuery, type ActionCtx, type MutationCtx } from "./_generated/server";
 import { enqueueIntegration } from "./integrations";
 import { bonusGrantedEmail, greetingName, limitReachedEmail, welcomeEmail, type LimitFeature } from "./lib/emailTemplates";
 import { sendResendEmail } from "./lib/resend";
@@ -36,10 +36,50 @@ export async function queueWelcomeEmail(ctx: MutationCtx, userId: Id<"users">) {
  */
 export async function queueLimitReachedEmail(ctx: MutationCtx, user: Doc<"users">, feature: LimitFeature, limit: number) {
   if (!user.email) return;
-  await queueUserEmail(ctx, `limit_reached:${user._id}:${feature}`, {
+  await queueUserEmail(ctx, limitEmailKey(user._id, feature), {
     userId: user._id, template: "limit_reached", feature, limit,
   });
 }
+
+const limitEmailKey = (userId: Id<"users">, feature: LimitFeature) => `limit_reached:${userId}:${feature}`;
+
+/**
+ * Sperrt die Limit-Mail für ein Konto, z. B. nach einer persönlichen Mail. Legt den Einmal-Eintrag als
+ * erledigt an, ohne zu senden; danach reiht queueLimitReachedEmail nichts mehr ein.
+ *   npx convex run email:suppressLimitEmail '{"userId":"..."}' --prod
+ */
+export const suppressLimitEmail = internalMutation({
+  args: { userId: v.id("users"), feature: v.optional(v.union(v.literal("link_imports"), v.literal("photo_scans"))) },
+  handler: async (ctx, { userId, feature }) => {
+    if (!await ctx.db.get(userId)) throw new Error("Konto nicht gefunden");
+    const result: Record<string, string> = {};
+    for (const single of feature ? [feature] : (["link_imports", "photo_scans"] as const)) {
+      const dedupeKey = limitEmailKey(userId, single);
+      const existing = await ctx.db.query("integrationJobs")
+        .withIndex("by_provider_dedupe", (q) => q.eq("provider", "resend").eq("dedupeKey", dedupeKey))
+        .unique();
+      if (existing) {
+        result[single] = `schon vorhanden (${existing.status})`;
+        continue;
+      }
+      const now = Date.now();
+      await ctx.db.insert("integrationJobs", {
+        provider: "resend",
+        kind: "limit_reached",
+        dedupeKey,
+        payload: { userId, template: "limit_reached", feature: single, suppressed: true },
+        status: "succeeded",
+        attempts: 0,
+        lastError: "suppressed: von Hand gesperrt",
+        nextAttemptAt: now,
+        createdAt: now,
+        updatedAt: now,
+      });
+      result[single] = "gesperrt";
+    }
+    return result;
+  },
+});
 
 /** Info über eine Gutschrift; einmal pro Aktion (batchId) und Konto. */
 export async function queueBonusGrantedEmail(
