@@ -43,6 +43,12 @@ export default defineSchema({
     preferredCuisines: v.optional(v.array(v.string())),
     notificationsEnabled: v.optional(v.boolean()),
 
+    // Summe aller Gutschriften aus importGrants; erhöht das Free-Limit dieses Kontos (convex/grants.ts).
+    bonusLimits: v.optional(v.object({
+      linkImports: v.optional(v.number()),
+      photoScans: v.optional(v.number()),
+    })),
+
     // Usage Stats
     usageStats: v.optional(v.object({
       manualRecipes: v.optional(v.number()),
@@ -416,6 +422,20 @@ export default defineSchema({
   })
     .index("by_key", ["key"])
     .index("by_status", ["status"]),
+
+  // Protokoll der geschenkten Imports/Scans. amount > 0 = Gutschrift, < 0 = Rücknahme.
+  // Eine Aktion (batchId) bucht pro Konto höchstens einmal.
+  importGrants: defineTable({
+    userId: v.id("users"),
+    feature: v.union(v.literal("both"), v.literal("link_imports"), v.literal("photo_scans")),
+    amount: v.number(),
+    reason: v.string(),
+    batchId: v.string(),
+    notify: v.union(v.literal("none"), v.literal("email")),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_batch_user", ["batchId", "userId"]),
 
   campaignDeliveries: defineTable({
     campaignId: v.id("campaigns"),

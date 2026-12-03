@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { AlertTriangle, Link2, Sparkles, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { FREE_LIMITS } from '../../convex/constants';
+import { effectiveLimit, type BonusLimits } from '../../convex/limitsModel';
 import { APP_VERSION } from '../../utils/appInfo';
 import { LEGAL_LINKS } from '../../utils/legalLinks';
 import { showsExternalPaymentBranding } from '../../utils/paymentBranding';
@@ -28,6 +29,8 @@ export type ProfileUser = {
     resetOnDowngrade?: boolean;
     subscriptionEndDate?: number;
   };
+  /** Geschenkte Imports/Scans; erhöhen das Free-Limit (convex/grants.ts). */
+  bonusLimits?: BonusLimits;
 };
 
 /** Laufende Pro-Periode aus `billing.getSummary`. */
@@ -114,8 +117,8 @@ const ProfileView: React.FC<Props> = ({
   const planLabel = (renewal?.plan ?? user.subscription) === 'pro_yearly' ? 'Jahresabo' : 'Monatsabo';
   const endLabel = subscriptionEndDate?.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
   // Gerade laufende Importe zählen erst mit, wenn sie fertig sind; dafür entfallen zwei Abfragen.
-  const linkUsage = { current: user.usageStats?.linkImports ?? 0, limit: FREE_LIMITS.LINK_IMPORTS };
-  const scanUsage = { current: user.usageStats?.photoScans ?? 0, limit: FREE_LIMITS.PHOTO_SCANS };
+  const linkUsage = { current: user.usageStats?.linkImports ?? 0, limit: effectiveLimit(FREE_LIMITS.LINK_IMPORTS, user.bonusLimits, 'link_imports') };
+  const scanUsage = { current: user.usageStats?.photoScans ?? 0, limit: effectiveLimit(FREE_LIMITS.PHOTO_SCANS, user.bonusLimits, 'photo_scans') };
   // Konto-ID, Version und Plattform vorausgefüllt, damit Support-Mails sofort zuzuordnen sind.
   const supportHref = `mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`Cookly ${APP_VERSION}`)}&body=${encodeURIComponent(
     `\n\n---\nKonto-ID: ${user._id}\nVersion: ${APP_VERSION} (${Capacitor.getPlatform()})`,

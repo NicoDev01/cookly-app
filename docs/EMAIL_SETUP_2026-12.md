@@ -18,16 +18,16 @@ Brevo wird nicht mehr genutzt; bis 12/2026 ging darüber nie eine Mail an Nutzer
 |---|---|---|
 | Passwort-Code | „Passwort vergessen“ (`convex/passwordReset.ts`, Convex Auth `reset`) | gilt 15 Min, neuer Code je Anfrage |
 | Willkommen | erster `createOrSyncUser` eines neuen Kontos | `welcome:<userId>` |
-| Limit erreicht | Zähler erreicht genau das Free-Limit (Link-Imports oder Foto-Scans) | `limit_reached:<userId>:<feature>:<limit>` |
+| Limit erreicht | Zähler erreicht genau das Limit des Kontos (Link-Imports oder Foto-Scans, inkl. Gutschriften) | `limit_reached:<userId>:<feature>`, also höchstens einmal pro Konto und Funktion |
+| Gutschrift | `grants:grant` mit `"notify":"email"` (Standard: keine Mail) | `bonus_granted:<batchId>:<userId>` |
 
 Willkommen und Limit laufen über `integrationJobs` (Provider `resend`, `convex/email.ts`). Der `dedupeKey` verhindert ein
 zweites Einreihen, derselbe Schlüssel geht als `Idempotency-Key` an Resend (24 h). Der Job speichert nur die `userId`;
 Adresse und Name werden erst beim Versand gelesen. Gelöschte Konten bekommen nichts.
 Texte: `convex/lib/emailTemplates.ts`.
 
-Die Limit-Mail verspricht 10 Gratis-Imports bzw. -Scans für Feedback. Bis der Bonus-Plan
-(`docs/IMPORT_BONUS_PLAN_2026-12.md`) gebaut ist, von Hand gutschreiben: im Convex-Dashboard (Prod) beim Nutzer
-`usageStats.linkImports` bzw. `usageStats.photoScans` um 10 senken. Eine zweite Limit-Mail kommt dadurch nicht.
+Die Limit-Mail verspricht 10 Gratis-Imports bzw. -Scans für Feedback. Gutschreiben mit `grants:grant`
+(siehe `docs/IMPORT_BONUS_PLAN_2026-12.md`, Abschnitt „So schenkst du Imports“).
 
 Bestehende Konten bekommen keine Willkommensmail nachträglich, und wer das Limit schon vor dem Deploy erreicht hat
 (Mia, 01.12.), bekommt keine Limit-Mail.

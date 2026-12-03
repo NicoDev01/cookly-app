@@ -1,7 +1,7 @@
 import { query, mutation, internalMutation, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { FREE_LIMITS } from "./constants";
+import { userBonus, userLimit } from "./lib/limits";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { hasProAccess, setProviderStatus, upsertEntitlement } from "./billing";
@@ -109,7 +109,7 @@ export const canImportFromLink = query({
     }
 
     const current = (user.usageStats?.linkImports || 0) + await activeImports(ctx, user._id, "link_imports");
-    const limit = FREE_LIMITS.LINK_IMPORTS;
+    const limit = userLimit(user, "link_imports");
     return {
       canProceed: current < limit,
       isPro: false,
@@ -137,7 +137,7 @@ export const canScanPhoto = query({
     }
 
     const current = (user.usageStats?.photoScans || 0) + await activeImports(ctx, user._id, "photo_scans");
-    const limit = FREE_LIMITS.PHOTO_SCANS;
+    const limit = userLimit(user, "photo_scans");
     return {
       canProceed: current < limit,
       isPro: false,
@@ -165,8 +165,12 @@ export const getUsageStats = query({
       isPro,
       limits: {
         recipes: null,
-        imports: FREE_LIMITS.LINK_IMPORTS,
-        scans: FREE_LIMITS.PHOTO_SCANS,
+        imports: userLimit(user, "link_imports"),
+        scans: userLimit(user, "photo_scans"),
+      },
+      bonus: {
+        imports: userBonus(user, "link_imports"),
+        scans: userBonus(user, "photo_scans"),
       },
     };
   },
@@ -491,7 +495,7 @@ export const incrementUsageCounter = internalMutation({
 
     await ctx.db.patch(user._id, { ...updates, updatedAt: Date.now() });
     const next = args.feature === "link_imports" ? (currentStats.linkImports || 0) + 1 : (currentStats.photoScans || 0) + 1;
-    const limit = args.feature === "link_imports" ? FREE_LIMITS.LINK_IMPORTS : FREE_LIMITS.PHOTO_SCANS;
+    const limit = userLimit(user, args.feature);
     if (next === limit) await queueLimitReachedEmail(ctx, user, args.feature, limit);
   },
 });
@@ -504,7 +508,7 @@ export const getPhotoScanLimitStatusByAuthUserId = internalQuery({
 
     const subscription = await hasProAccess(ctx, user._id) ? (user.subscription === "pro_yearly" ? "pro_yearly" : "pro_monthly") : "free";
     const current = user.usageStats?.photoScans || 0;
-    const limit = FREE_LIMITS.PHOTO_SCANS;
+    const limit = userLimit(user, "photo_scans");
 
     if (subscription !== "free") {
       return {

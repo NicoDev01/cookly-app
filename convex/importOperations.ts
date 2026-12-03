@@ -3,7 +3,7 @@ import { v, type ObjectType } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { FREE_LIMITS } from "./constants";
+import { userLimit } from "./lib/limits";
 import { queueLimitReachedEmail } from "./email";
 import { consumeProviderBudget, consumeRateLimit, type ProviderBudget, type RateLimitBucket } from "./rateLimiter";
 import { adjustCategoryCount, ensureCategoryExists, insertRecipe } from "./recipes";
@@ -97,9 +97,6 @@ function usage(user: Doc<"users">, feature: Feature) {
   return feature === "link_imports" ? user.usageStats?.linkImports ?? 0 : user.usageStats?.photoScans ?? 0;
 }
 
-function limit(feature: Feature) {
-  return feature === "link_imports" ? FREE_LIMITS.LINK_IMPORTS : FREE_LIMITS.PHOTO_SCANS;
-}
 
 async function incrementUsage(ctx: Parameters<typeof insertRecipe>[0], user: Doc<"users">, feature: Feature) {
   if ((user.subscription ?? "free") !== "free") return;
@@ -114,7 +111,8 @@ async function incrementUsage(ctx: Parameters<typeof insertRecipe>[0], user: Doc
     },
     updatedAt: Date.now(),
   });
-  if (next === limit(feature)) await queueLimitReachedEmail(ctx, user, feature, limit(feature));
+  const featureLimit = userLimit(user, feature);
+  if (next === featureLimit) await queueLimitReachedEmail(ctx, user, feature, featureLimit);
 }
 
 function providerCosts(value: Provider): ProviderBudget[] {
@@ -265,7 +263,7 @@ async function startLinkImportCore(
       .collect()
   ))).flat().length;
   const current = usage(user, feature);
-  const featureLimit = limit(feature);
+  const featureLimit = userLimit(user, feature);
   if ((user.subscription ?? "free") === "free" && current + active >= featureLimit) {
     throw new Error(JSON.stringify({ type: "LIMIT_REACHED", feature, current, limit: featureLimit }));
   }

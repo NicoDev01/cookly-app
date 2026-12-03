@@ -1,7 +1,7 @@
 import { action, query, mutation, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { api, internal } from "./_generated/api";
-import { FREE_LIMITS } from "./constants";
+import { userLimit } from "./lib/limits";
 import { storeAnalyticsEvent } from "./analytics";
 import { Doc, Id } from "./_generated/dataModel";
 import { searchRecipes } from "../utils/recipeSearch";
@@ -500,11 +500,11 @@ export const create = mutation({
     switch (featureType) {
       case "link_imports":
         currentCount = stats.linkImports || 0;
-        limit = FREE_LIMITS.LINK_IMPORTS;
+        limit = userLimit(user, "link_imports");
         break;
       case "photo_scans":
         currentCount = stats.photoScans || 0;
-        limit = FREE_LIMITS.PHOTO_SCANS;
+        limit = userLimit(user, "photo_scans");
         break;
     }
 

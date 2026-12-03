@@ -4,8 +4,9 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { internalQuery, type ActionCtx, type MutationCtx } from "./_generated/server";
 import { enqueueIntegration } from "./integrations";
-import { greetingName, limitReachedEmail, welcomeEmail, type LimitFeature } from "./lib/emailTemplates";
+import { bonusGrantedEmail, greetingName, limitReachedEmail, welcomeEmail, type LimitFeature } from "./lib/emailTemplates";
 import { sendResendEmail } from "./lib/resend";
+import type { GrantFeature } from "./limitsModel";
 
 /**
  * Nutzer-Mails laufen über die Integrations-Queue (Wiederholung, Status im Admin).
@@ -17,7 +18,8 @@ import { sendResendEmail } from "./lib/resend";
  */
 type EmailPayload =
   | { userId: Id<"users">; template: "welcome" }
-  | { userId: Id<"users">; template: "limit_reached"; feature: LimitFeature; limit: number };
+  | { userId: Id<"users">; template: "limit_reached"; feature: LimitFeature; limit: number }
+  | { userId: Id<"users">; template: "bonus_granted"; feature: GrantFeature; amount: number };
 
 async function queueUserEmail(ctx: MutationCtx, dedupeKey: string, payload: EmailPayload) {
   await enqueueIntegration(ctx, "resend", payload.template, dedupeKey, payload);
@@ -28,11 +30,24 @@ export async function queueWelcomeEmail(ctx: MutationCtx, userId: Id<"users">) {
   await queueUserEmail(ctx, `welcome:${userId}`, { userId, template: "welcome" });
 }
 
-/** Einmal pro Nutzer, Funktion und Limit-Stand (ein späterer Bonus bekommt eine eigene Mail). */
+/**
+ * Höchstens einmal pro Konto und Funktion, egal wie oft das Limit später durch Gutschriften steigt.
+ * Wer vor dem ersten Erreichen schon Bonus hat, bekommt sie beim erhöhten Limit.
+ */
 export async function queueLimitReachedEmail(ctx: MutationCtx, user: Doc<"users">, feature: LimitFeature, limit: number) {
   if (!user.email) return;
-  await queueUserEmail(ctx, `limit_reached:${user._id}:${feature}:${limit}`, {
+  await queueUserEmail(ctx, `limit_reached:${user._id}:${feature}`, {
     userId: user._id, template: "limit_reached", feature, limit,
+  });
+}
+
+/** Info über eine Gutschrift; einmal pro Aktion (batchId) und Konto. */
+export async function queueBonusGrantedEmail(
+  ctx: MutationCtx, user: Doc<"users">, feature: GrantFeature, amount: number, batchId: string,
+) {
+  if (!user.email) return;
+  await queueUserEmail(ctx, `bonus_granted:${batchId}:${user._id}`, {
+    userId: user._id, template: "bonus_granted", feature, amount,
   });
 }
 
@@ -51,6 +66,8 @@ export async function deliverUserEmail(ctx: ActionCtx, dedupeKey: string, payloa
   if (!to) return; // Konto gelöscht oder ohne Adresse: nichts zu tun.
   const content = payload.template === "welcome"
     ? welcomeEmail(to.name)
-    : limitReachedEmail(to.name, payload.feature, payload.limit);
+    : payload.template === "limit_reached"
+      ? limitReachedEmail(to.name, payload.feature, payload.limit)
+      : bonusGrantedEmail(to.name, payload.feature, payload.amount);
   await sendResendEmail({ to: [to.email], idempotencyKey: dedupeKey, ...content });
 }

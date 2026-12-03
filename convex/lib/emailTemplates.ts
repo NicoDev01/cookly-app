@@ -71,6 +71,21 @@ export function limitReachedEmail(name: string, feature: LimitFeature, limit: nu
   };
 }
 
+export function bonusGrantedEmail(name: string, feature: LimitFeature | "both", amount: number): EmailContent {
+  const what = feature === "both" ? "Imports und Foto-Scans" : feature === "link_imports" ? "Imports" : "Foto-Scans";
+  const hello = name ? `Hallo ${name},` : "Hallo,";
+  const lines = [
+    `gute Nachrichten: Ich habe dir ${feature === "both" ? "je " : ""}${amount} zusätzliche ${what} gutgeschrieben. Sie sind schon freigeschaltet, du kannst sie ab sofort in der App nutzen.`,
+    "Viel Spaß beim Kochen",
+    "Nico von Cookly",
+  ];
+  return {
+    subject: feature === "both" ? `Du hast ${amount} Extra-Imports bekommen` : `Du hast ${amount} Extra-${what} bekommen`,
+    html: layout([escapeHtml(hello), ...lines.map(escapeHtml)], SERVICE_FOOTER),
+    text: [hello, "", ...lines.flatMap((line) => [line, ""]), SERVICE_FOOTER].join("\n"),
+  };
+}
+
 export function passwordResetEmail(code: string): EmailContent {
   const footer = "Du hast keinen neuen Code angefordert? Dann ignoriere diese Mail, dein Passwort bleibt unverändert.";
   return {
