@@ -19,7 +19,8 @@ const CONFIRM_DELAY_MS = 5 * 60 * 1000;
 export const samples = internalQuery({
   args: {},
   handler: async (ctx) => {
-    const entries = await ctx.db.query("importCache").withIndex("by_expiresAt").order("desc").take(100);
+    // 30 jüngste Einträge reichen für 3 Proben je Plattform (Prod: ~1/3 Instagram); jeder Eintrag trägt ein ganzes Rezept.
+    const entries = await ctx.db.query("importCache").withIndex("by_expiresAt").order("desc").take(30);
     return pickCanarySamples(entries);
   },
 });
