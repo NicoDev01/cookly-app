@@ -5,7 +5,7 @@ import { berlinTime } from "./digestModel";
 import { sendOpsMail } from "./digest";
 import { fetchInstagramEmbed } from "./instagram";
 import { fetchTiktokVideoPage } from "./tiktok";
-import { CANARY_PLATFORMS, failingPlatforms, pickCanarySamples, type CanaryPlatform } from "./lib/importCanaryModel";
+import { CANARY_PLATFORMS, collectCanarySamples, failingPlatforms, type CanaryPlatform } from "./lib/importCanaryModel";
 
 /**
  * Stündlicher Kontroll-Check der Import-Schnellwege (Instagram-Einbettung, TikTok-Videoseite): Ändert eine
@@ -18,11 +18,14 @@ const CONFIRM_DELAY_MS = 5 * 60 * 1000;
 
 export const samples = internalQuery({
   args: {},
-  handler: async (ctx) => {
-    // 30 jüngste Einträge reichen für 3 Proben je Plattform (Prod: ~1/3 Instagram); jeder Eintrag trägt ein ganzes Rezept.
-    const entries = await ctx.db.query("importCache").withIndex("by_expiresAt").order("desc").take(30);
-    return pickCanarySamples(entries);
-  },
+  handler: (ctx) =>
+    collectCanarySamples((before, size) =>
+      ctx.db
+        .query("importCache")
+        .withIndex("by_expiresAt", (q) => (before === undefined ? q : q.lt("expiresAt", before)))
+        .order("desc")
+        .take(size),
+    ),
 });
 
 const probe = async (platform: CanaryPlatform, id: string): Promise<boolean> => {
