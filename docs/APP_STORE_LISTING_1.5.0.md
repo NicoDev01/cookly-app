@@ -104,14 +104,14 @@ Finde Rezepte nach Name, Kategorie oder Zutat, auch mehrere zusammen wie „Toma
 Halte Familienrezepte mit eigenen Fotos fest. Neue Rezepte ordnet Cookly automatisch einer Kategorie zu.
 
 KOSTENLOS UND COOKLY PRO
-Cookly ist kostenlos: eigene Rezepte, Wochenplan und Einkaufsliste ohne Limit, dazu je 60 Link-Importe und 60 Foto-Scans.
-Cookly Pro hebt diese Grenzen auf. Das Abo gibt es monatlich oder jährlich. Es verlängert sich automatisch und ist jederzeit in den Abo-Einstellungen deines Apple-Accounts kündbar.
+Eigene Rezepte, Rezeptbilder, Wochenplan und Einkaufsliste bleiben kostenlos. Mit einem neuen Konto kannst du insgesamt 30 Rezepte kostenlos importieren. Du entscheidest, wie viele davon aus Social Media, von Websites oder aus Fotos kommen.
+Mit Cookly Pro importierst du unbegrenzt. Das Abo gibt es monatlich oder jährlich. Es verlängert sich automatisch und ist jederzeit in den Abo-Einstellungen deines Apple-Accounts kündbar.
 
 Nutzungsbedingungen (EULA): https://cookly-app.com/terms
 Datenschutz: https://cookly-app.com/privacy
 Support & Impressum: https://cookly-app.com
 ```
-Gratis-Limits gegen `convex/constants.ts` geprüft (60/60).
+Der Absatz zu Free und Pro ist für die [nächste Freigabe](IMPORT_ROLLOUT.md) aktualisiert.
 
 ## 3. Screenshots
 

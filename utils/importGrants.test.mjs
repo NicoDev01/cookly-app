@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { applyGrant, bonusFor, effectiveLimit, validateGrant } from "../convex/limitsModel.ts";
+import { applyGrant, bonusFor, grantTarget, quotaFor, effectiveLimit, validateGrant } from "../convex/limitsModel.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -26,7 +26,41 @@ test("a grant without feature raises imports and photo scans together", () => {
   assert.equal(effectiveLimit(60, both, "link_imports"), 70);
   assert.equal(effectiveLimit(60, both, "photo_scans"), 70);
   assert.equal(effectiveLimit(60, applyGrant(both, "both", -10), "photo_scans"), 60);
-  assert.match(read("convex/grants.ts"), /args\.feature \?\? "both"/);
+  assert.equal(grantTarget(null), "both");
+});
+
+const rollout = { _creationTime: 100, newAccountLimit: 30 };
+
+test("before release the two pools stay separate, then old accounts keep all unused imports", () => {
+  const account = { _creationTime: 100, usageStats: { linkImports: 42, photoScans: 60 } };
+  assert.equal(quotaFor(account, null).remaining, 18);
+  assert.equal(quotaFor(account, null, "photo_scans").remaining, 0);
+  for (const feature of ["link_imports", "photo_scans"]) {
+    assert.deepEqual(quotaFor(account, rollout, feature),
+      { shared: true, base: 120, limit: 120, bonus: 0, used: 102, remaining: 18 });
+  }
+});
+
+test("old double grants retain both parts while new grants count once and revoke independently", () => {
+  const old = applyGrant({ linkImports: 5 }, "both", 10);
+  const target = grantTarget(rollout, "both");
+  assert.equal(target, "shared");
+  const mixed = applyGrant(old, target, 10);
+  const limit = bonusLimits => quotaFor({ _creationTime: 99, bonusLimits }, rollout).limit;
+  assert.equal(limit(old), 145);
+  assert.equal(limit(mixed), 155);
+  assert.equal(limit(applyGrant(mixed, "shared", -10)), 145);
+  assert.equal(limit(applyGrant(mixed, "both", -10)), 135);
+});
+
+test("new accounts have one pool of 30 and cannot go negative", () => {
+  const account = { _creationTime: 101 };
+  assert.equal(quotaFor(account, rollout).remaining, 30);
+  for (const linkImports of [0, 1, 25, 30, 50]) {
+    const user = { ...account, usageStats: { linkImports, photoScans: 4 } };
+    assert.deepEqual(quotaFor(user, rollout, "photo_scans"), quotaFor(user, rollout));
+    assert.equal(quotaFor(user, rollout).remaining, Math.max(0, 26 - linkImports));
+  }
 });
 
 test("grant input is validated", () => {
@@ -41,7 +75,7 @@ test("grant input is validated", () => {
 });
 
 test("every server limit check uses the per-account limit", () => {
-  for (const path of ["convex/users.ts", "convex/recipes.ts", "convex/importOperations.ts"]) {
+  for (const path of ["convex/lib/limits.ts", "convex/recipes.ts", "convex/importOperations.ts"]) {
     assert.doesNotMatch(read(path), /FREE_LIMITS\./, `${path} rechnet noch mit dem festen Limit`);
   }
 });

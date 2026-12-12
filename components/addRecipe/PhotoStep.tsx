@@ -64,7 +64,7 @@ const PhotoStep: React.FC<{ onBack: () => void; onStarted: () => void }> = ({ on
 
   /** Limit schon vor der Fotoauswahl prüfen: Ist es erreicht, gleich Upgrade statt erst Fotos wählen. */
   const allowed = () => {
-    if (canScanPhoto && !canScanPhoto.canProceed && canScanPhoto.feature && typeof canScanPhoto.current === 'number' && typeof canScanPhoto.limit === 'number') {
+    if (canScanPhoto && !canScanPhoto.canProceed && "feature" in canScanPhoto && canScanPhoto.feature && typeof canScanPhoto.current === 'number' && typeof canScanPhoto.limit === 'number') {
       void haptic.warning();
       setLimit({ feature: canScanPhoto.feature, current: canScanPhoto.current, limit: canScanPhoto.limit });
       return false;
@@ -114,7 +114,9 @@ const PhotoStep: React.FC<{ onBack: () => void; onStarted: () => void }> = ({ on
       // Free: nur so viele Fotos wie noch Scans frei sind, statt mittendrin am Limit abzubrechen.
       const remaining = canScanPhoto && 'remaining' in canScanPhoto && typeof canScanPhoto.remaining === 'number' ? canScanPhoto.remaining : Infinity;
       const batch = files.slice(0, remaining);
-      if (batch.length < files.length) showToast(`Du hast noch ${remaining} Foto-Scans frei. Die ersten ${remaining} Fotos werden gelesen.`);
+      if (batch.length < files.length) showToast(remaining === 1
+        ? 'Noch ein Rezeptimport verfügbar. Wir lesen das erste Foto.'
+        : `Noch ${remaining} Rezeptimporte verfügbar. Wir lesen die ersten ${remaining} Fotos.`);
       if (batch.length) start({ kind: 'many', files: batch });
     });
   };

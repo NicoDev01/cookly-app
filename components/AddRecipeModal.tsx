@@ -71,7 +71,7 @@ const AddRecipeModal: React.FC<AddRecipeModalProps> = ({ isOpen, onClose, onCanc
     isOpen: false,
     feature: 'manual_recipes',
     current: 0,
-    limit: 60,
+    limit: 0,
   });
 
   const [isUploadingRecipeImage, setIsUploadingRecipeImage] = useState(false);
@@ -410,7 +410,7 @@ const AddRecipeModal: React.FC<AddRecipeModalProps> = ({ isOpen, onClose, onCanc
         if (
           limitCheck &&
           !limitCheck.canProceed &&
-          limitCheck.feature &&
+          "feature" in limitCheck && limitCheck.feature &&
           typeof limitCheck.current === "number" &&
           typeof limitCheck.limit === "number"
         ) {

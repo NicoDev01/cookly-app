@@ -8,7 +8,7 @@ Du kennst das sicher, du hast ein tolles Rezept auf Instagram abgespeichert, ein
 ### Das Besondere an Cookly:
 - **KI-Scanner**: Fotografiere ein Rezept (aus Buch, Zeitschrift, Handzettel) und die KI extrahiert automatisch Titel, Zutaten und Zubereitung
 - **Universal-Import**: Füge Rezepte der Cookly app hinzu, ganz einfach indem du auf den "Teilen" Button der jeweiligen App klickst und Cookly auswählst. Die App extrahiert automatisch Titel, Zutaten und Zubereitung, analysiert das Rezept und speichert es in deiner persönlichen Sammlung.
-- **Freemium-Modell**: Kostenlos nutzbar bis zu 100 rezepte.
+- **Freemium-Modell**: Unbegrenzt eigene Rezepte und Bilder, dazu 30 kostenlose Rezeptimporte für neue Konten.
 
 ---
 
@@ -29,9 +29,9 @@ Du kennst das sicher, du hast ein tolles Rezept auf Instagram abgespeichert, ein
 
 | Plan | Preis | Inklusive |
 |------|-------|-----------|
-| **Free** | Kostenlos | 100 Rezept-Importe, Wochenplanung, Einkaufslisten |
+| **Free** | Kostenlos | 30 Rezeptimporte insgesamt aus Links und Fotos für neue Konten, Wochenplanung, Einkaufslisten |
 | **Pro Monthly** | €2,99/Monat | Unbegrenzte Importe, unbegrenzte Planung |
-| **Pro Yearly** | €29,99/Jahr | Unbegrenzte Importe, unbegrenzte Planung, Prioritäts-Support |
+| **Pro Yearly** | €24,99/Jahr | Unbegrenzte Importe, unbegrenzte Planung, Prioritäts-Support |
 
 ---
 

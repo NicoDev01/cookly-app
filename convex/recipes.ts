@@ -1,7 +1,7 @@
 import { action, query, mutation, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
-import { api, internal } from "./_generated/api";
-import { userLimit } from "./lib/limits";
+import { api } from "./_generated/api";
+import { checkImport, recordImport } from "./lib/limits";
 import { storeAnalyticsEvent } from "./analytics";
 import { Doc, Id } from "./_generated/dataModel";
 import { searchRecipes } from "../utils/recipeSearch";
@@ -445,16 +445,6 @@ export const create = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthenticatedUserId(ctx);
 
-    // Feature-Typ bestimmen
-    let featureType: "manual_recipes" | "link_imports" | "photo_scans";
-    if (args.sourceUrl) {
-      featureType = "link_imports";
-    } else if (args.sourceImageUrl) {
-      featureType = "photo_scans";
-    } else {
-      featureType = "manual_recipes";
-    }
-
     // User laden und Subscription prüfen
     const user = await ctx.db.get(userId);
     if (!user) throw new Error("NOT_AUTHENTICATED");
@@ -463,10 +453,16 @@ export const create = mutation({
       const operation = await ctx.db.query("importOperations")
         .withIndex("by_user_operation", (q) => q.eq("userId", userId).eq("operationId", args.importOperationId!))
         .unique();
-      if (!operation || operation.status !== "succeeded" || operation.feature !== "photo_scans" || !operation.resultDraft) {
+      if (!operation || operation.status !== "succeeded" || operation.feature !== "photo_scans") {
         throw new Error("INVALID_IMPORT_OPERATION");
       }
       if (operation.resultRecipeId) return operation.resultRecipeId;
+      if (!operation.resultDraft) throw new Error("INVALID_IMPORT_OPERATION");
+      // Alte Entwürfe ohne Flag wurden bereits beim Scan abgerechnet.
+      if (operation.chargeOnSave) {
+        await checkImport(ctx, user, "photo_scans");
+        await recordImport(ctx, user, "photo_scans");
+      }
       const recipeId = await insertRecipe(ctx, userId, args);
       await adjustCategoryCount(ctx, args.category, 1, userId);
       await ensureCategoryExists(ctx, args.category, userId);
@@ -474,57 +470,13 @@ export const create = mutation({
       return recipeId;
     }
 
-    if (featureType === "manual_recipes") {
-      const recipeId = await insertRecipe(ctx, userId, args);
-      await adjustCategoryCount(ctx, args.category, 1, userId);
-      await ensureCategoryExists(ctx, args.category, userId);
-      return recipeId;
+    // Normale Bilder (image, imageStorageId, sourceImageUrl) sind keine Scan-Vorgänge.
+    const feature = args.sourceUrl ? "link_imports" : args.sourceImageUrl === "__AI_SCAN__" ? "photo_scans" : null;
+    if (feature) {
+      await checkImport(ctx, user, feature);
+      await recordImport(ctx, user, feature);
     }
-
-    // Pro User: kein Limit
-    if ((user.subscription ?? "free") !== "free") {
-      const recipeId = await insertRecipe(ctx, userId, args);
-      await adjustCategoryCount(ctx, args.category, 1, userId);
-      await ensureCategoryExists(ctx, args.category, userId);
-      return recipeId;
-    }
-
-    // Free User: Limit prüfen
-    const stats = user.usageStats || {
-      manualRecipes: 0, linkImports: 0, photoScans: 0,
-      subscriptionStartDate: undefined, subscriptionEndDate: undefined, resetOnDowngrade: false,
-    };
-
-    let currentCount: number;
-    let limit: number;
-    switch (featureType) {
-      case "link_imports":
-        currentCount = stats.linkImports || 0;
-        limit = userLimit(user, "link_imports");
-        break;
-      case "photo_scans":
-        currentCount = stats.photoScans || 0;
-        limit = userLimit(user, "photo_scans");
-        break;
-    }
-
-    if (currentCount >= limit) {
-      throw new Error(JSON.stringify({
-        type: "LIMIT_REACHED",
-        feature: featureType,
-        current: currentCount,
-        limit,
-        message: getLimitMessage(featureType, limit),
-      }));
-    }
-
     const recipeId = await insertRecipe(ctx, userId, args);
-
-    await ctx.runMutation(internal.users.incrementUsageCounter, {
-      userId,
-      feature: featureType,
-    });
-
     await adjustCategoryCount(ctx, args.category, 1, userId);
     await ensureCategoryExists(ctx, args.category, userId);
 
@@ -588,7 +540,7 @@ export async function insertRecipe(ctx: any, userId: Id<"users">, args: any): Pr
       platform: "server",
       properties: {
         recipeId: String(recipeId),
-        source: args.sourceUrl ? "link" : args.sourceImageUrl ? "photo_scan" : "manual",
+        source: args.sourceUrl ? "link" : (args.importOperationId || args.sourceImageUrl === "__AI_SCAN__") ? "photo_scan" : "manual",
         category: args.category,
         hasImage: Boolean(args.image || args.imageStorageId),
         ingredientCount: args.ingredients.length,
@@ -598,18 +550,6 @@ export async function insertRecipe(ctx: any, userId: Id<"users">, args: any): Pr
     });
   }
   return recipeId;
-}
-
-function getLimitMessage(
-  feature: "manual_recipes" | "link_imports" | "photo_scans",
-  limit: number
-): string {
-  const messages = {
-    manual_recipes: "Manuelle Rezepte sind unbegrenzt.",
-    link_imports: `Du hast dein Limit von ${limit} Link-Imports erreicht.`,
-    photo_scans: `Du hast dein Limit von ${limit} Foto-Scans erreicht.`,
-  };
-  return messages[feature];
 }
 
 // Update recipe

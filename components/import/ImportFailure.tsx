@@ -31,7 +31,9 @@ const ImportFailure: React.FC<{
       </h1>
       <p className="mt-2 max-w-[300px] text-[15px] font-medium leading-snug text-gray-500">
         {failure.kind === 'limit'
-          ? `Du hast ${failure.current} von ${failure.limit} kostenlosen Link-Importen genutzt. Mit Pro importierst du unbegrenzt.`
+          ? failure.limit > 0
+            ? `Du hast ${failure.current} von ${failure.limit} kostenlosen Rezeptimporten genutzt. Mit Pro importierst du unbegrenzt.`
+            : 'Deine kostenlosen Rezeptimporte sind aufgebraucht. Mit Pro importierst du unbegrenzt.'
           : failure.message}
       </p>
 

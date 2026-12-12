@@ -77,11 +77,11 @@ struct ShareOverlayView: View {
                 message: "In diesem Beitrag steht das Rezept weder im Text noch wird es gesprochen. In Cookly kannst du es per Foto oder von Hand speichern.",
                 primary: ("In Cookly öffnen", Palette.green, { close(open: DeepLink.home) }),
                 onClose: { close() })
-        case .limitReached(let limit):
+        case .limitReached:
             ProblemView(
                 icon: "lock", tint: .orange,
-                title: "Gratis-Imports aufgebraucht",
-                message: "Du hast alle \(limit ?? 60) Link-Imports genutzt. Mit Cookly Pro importierst du unbegrenzt.",
+                title: "Importlimit erreicht",
+                message: "Deine kostenlosen Rezeptimporte sind aufgebraucht. Mit Cookly Pro importierst du unbegrenzt.",
                 primary: ("Cookly Pro ansehen", Palette.ink, { close(open: DeepLink.subscribe) }),
                 onClose: { close() })
         case .failed(let message):

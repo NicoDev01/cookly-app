@@ -53,13 +53,12 @@ WAS COOKLY BESONDERS MACHT:
 • Speziell optimiert für Android
 
 KOSTENLOS STARTEN:
-• 100 manuelle Rezepte
-• 50 Instagram/Website-Imports
-• 50 KI-Foto-Scans
+• Unbegrenzt eigene Rezepte erstellen und Bilder hinzufügen
+• Mit einem neuen Konto insgesamt 30 Rezepte aus Social Media, Websites und Fotos importieren
 • Unbegrenzte Wochenplanung & Einkaufslisten
 
 COOKLY PRO – UNBEGRENZTE MÖGLICHKEITEN:
-Ab nur €2,50/Monat oder €25/Jahr (33% Rabatt) genießt du unbegrenzte KI-Features und Rezeptimports. Keine Limits, keine Kompromisse – nur pure Kochfreude!
+Mit Cookly Pro importierst du unbegrenzt Rezepte aus allen Quellen. Du kannst zwischen einem Monats- und einem Jahresabo wählen.
 
 Bereit, deine Küche zu revolutionieren? Lade Cookly jetzt kostenlos herunter und erlebe die Zukunft der Rezeptverwaltung!
 ```

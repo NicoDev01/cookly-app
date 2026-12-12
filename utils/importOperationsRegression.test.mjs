@@ -13,7 +13,9 @@ test('imports are idempotent, reserved before scheduling, and not called directl
   assert.match(schema, /apiRateLimits: defineTable/);
   assert.match(schema, /providerDailyUsage: defineTable/);
   assert.match(operations, /by_user_operation/);
-  assert.match(operations, /current \+ active >= featureLimit/);
+  assert.match(operations, /await checkImport\(ctx, user, feature\)/);
+  assert.match(read('convex/lib/limits.ts'), /by_user_charge_status/);
+  assert.match(schema, /by_user_charge_status/);
   assert.match(operations, /scheduler\.runAfter\(0, internal\.importOperations\.runImport/);
   assert.match(operations, /operation\.status === "succeeded"/);
   assert.doesNotMatch(clients, /api\.(instagram|facebook|website|photoScan)\./);

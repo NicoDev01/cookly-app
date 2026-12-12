@@ -1,3 +1,5 @@
+> Historischer Stand. Für Importlimits und Gutschriften gilt ab Freigabe der [Rollout-Plan](IMPORT_ROLLOUT.md).
+
 # Bonus-Imports pro Nutzer – Plan (Dezember 2026)
 
 Stand: 03.12.2026 · Status: **Phase 1 umgesetzt** (Gutschrift per Befehl, Info-Mail optional) · Phase 2 offen

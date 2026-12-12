@@ -12,8 +12,8 @@ interface UpgradeModalProps {
 export default function UpgradeModal({
   isOpen,
   onClose,
-  limit = 60,
-  feature = 'manual_recipes'
+  limit,
+  feature
 }: UpgradeModalProps) {
   const navigate = useNavigate();
 
@@ -25,25 +25,13 @@ export default function UpgradeModal({
   };
 
   const config = {
-    manual_recipes: {
-      title: 'Rezept Limit erreicht',
-      icon: 'restaurant',
-      description: `Du hast dein kostenloses Limit von ${limit} manuellen Rezepten erreicht.`,
-      highlight: 'Sammle unbegrenzt Rezepte für deine digitale Küche.'
-    },
-    link_imports: {
-      title: 'Import Limit erreicht',
-      icon: 'link',
-      description: `Du hast dein kostenloses Limit von ${limit} Link-Imports erreicht.`,
-      highlight: 'Spare Zeit mit unbegrenzten Website-Imports.'
-    },
-    photo_scans: {
-      title: 'Scan Limit erreicht',
-      icon: 'camera_enhance',
-      description: `Du hast dein kostenloses Limit von ${limit} KI-Scans erreicht.`,
-      highlight: 'Digitalisiere deine Kochbuch-Sammlung unbegrenzt.'
-    }
-  }[feature];
+    title: 'Importlimit erreicht',
+    icon: feature === 'photo_scans' ? 'camera_enhance' : 'link',
+    description: limit
+      ? `Du hast alle ${limit} kostenlosen Rezeptimporte genutzt.`
+      : 'Deine kostenlosen Rezeptimporte sind aufgebraucht.',
+    highlight: 'Eigene Rezepte und Bilder bleiben kostenlos.',
+  };
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -78,9 +66,9 @@ export default function UpgradeModal({
           <div className="bg-black/5 dark:bg-white/5 rounded-3xl p-5 mb-8 border border-white/10">
             <ul className="space-y-3">
               {[
-                { icon: 'all_inclusive', text: 'Unbegrenzte Rezepte & Scans' },
-                { icon: 'auto_awesome', text: 'Verbesserte KI-Analysen' },
-                { icon: 'cloud_sync', text: 'Sync auf allen Geräten' },
+                { icon: 'all_inclusive', text: 'Unbegrenzte Rezeptimporte' },
+                { icon: 'auto_awesome', text: 'Aus Social Media und Websites' },
+                { icon: 'photo_camera', text: 'Aus Fotos und Screenshots' },
               ].map((item, i) => (
                 <li key={i} className="flex items-center gap-3 text-sm font-medium text-text-primary-light dark:text-text-primary-dark">
                   <span className="material-symbols-outlined text-primary text-xl">
@@ -98,14 +86,14 @@ export default function UpgradeModal({
               className="touch-btn w-full py-4 px-6 bg-primary text-white rounded-2xl font-bold elevation-2 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2"
             >
               <span className="material-symbols-outlined text-xl">workspace_premium</span>
-              Cookly Pro entdecken (€2,50/Monat)
+              Cookly Pro entdecken
             </button>
 
             <button
               onClick={onClose}
               className="touch-btn w-full py-4 px-6 text-text-secondary-light dark:text-text-secondary-dark hover:bg-black/5 dark:hover:bg-white/5 rounded-2xl font-semibold transition-all"
             >
-              Zum Free Tier zurückkehren
+              Kostenlos weitermachen
             </button>
           </div>
 

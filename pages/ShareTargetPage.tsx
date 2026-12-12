@@ -77,7 +77,7 @@ const failureFromError = (err: unknown): ImportFailureState => {
     return {
       kind: 'limit',
       current: typeof data.current === 'number' ? data.current : 0,
-      limit: typeof data.limit === 'number' ? data.limit : 60,
+      limit: typeof data.limit === 'number' ? data.limit : 0,
     };
   }
   if (data?.type === 'NO_RECIPE_CONTENT') {

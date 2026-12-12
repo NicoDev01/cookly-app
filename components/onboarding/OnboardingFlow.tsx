@@ -15,7 +15,8 @@ import { registerBackButtonOverride } from '../../services/backButtonOverride';
 import { ImportDemo } from './ImportDemo';
 import { OnboardingPaywall } from './OnboardingPaywall';
 import { ONB_IMG, type OnboardingAnswers } from './onboardingData';
-import { FREE_LIMITS } from '../../convex/constants';
+import { useQuery } from 'convex/react';
+import { api } from '../../convex/_generated/api';
 import './onboarding.css';
 
 export type StepId = 'start' | 'name' | 'sources' | 'demo' | 'goals' | 'referral' | 'setup' | 'account' | 'push' | 'paywall';
@@ -74,6 +75,7 @@ const Ill: React.FC<{ src: string; h: number }> = ({ src, h }) => (
 
 type Props = {
   steps: StepId[];
+  previewLimit?: number;
   initialStep?: StepId;
   initialAnswers?: OnboardingAnswers | null;
   /** Wird beim Verlassen von „Einrichten“ aufgerufen. */
@@ -82,7 +84,7 @@ type Props = {
   onFinish?: (result: 'free' | 'purchased') => Promise<void>;
 };
 
-export const OnboardingFlow: React.FC<Props> = ({ steps, initialStep, initialAnswers, onAnswersReady, onPushActivate, onFinish }) => {
+export const OnboardingFlow: React.FC<Props> = ({ steps, previewLimit, initialStep, initialAnswers, onAnswersReady, onPushActivate, onFinish }) => {
   const navigate = useNavigate();
   const { signIn } = useAuthActions();
   const { impact } = useHaptic();
@@ -96,6 +98,8 @@ export const OnboardingFlow: React.FC<Props> = ({ steps, initialStep, initialAns
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState('');
   const step = steps[index];
+  const liveLimit = useQuery(api.users.signupImportLimit, step === 'account' && previewLimit === undefined ? {} : 'skip');
+  const signupLimit = previewLimit ?? liveLimit;
   const trimmedName = name.trim();
   const nameSuffix = trimmedName ? `, ${trimmedName}` : '';
 
@@ -331,8 +335,7 @@ export const OnboardingFlow: React.FC<Props> = ({ steps, initialStep, initialAns
           <div className="onb-free">
             <div className="hd">Kostenlos inklusive</div>
             <ul>
-              <li><Check size={14} strokeWidth={3} className="onb-tick" /><span><b>{FREE_LIMITS.LINK_IMPORTS}</b> Importe aus Social Media & Web</span></li>
-              <li><Check size={14} strokeWidth={3} className="onb-tick" /><span><b>{FREE_LIMITS.PHOTO_SCANS}</b> Rezepte per Foto</span></li>
+              <li><Check size={14} strokeWidth={3} className="onb-tick" /><span>{signupLimit && <b>{signupLimit} </b>}Rezeptimporte aus Social Media, Websites und Fotos</span></li>
               <li><Check size={14} strokeWidth={3} className="onb-tick" /><span><b>Unbegrenzt</b> eigene Rezepte anlegen</span></li>
             </ul>
           </div>

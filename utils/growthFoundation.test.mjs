@@ -18,16 +18,17 @@ test("growth events use one registry with shared identities", async () => {
   assert.match(analytics, /posthog\.reset/);
 });
 
-test("free usage keeps manual recipes unlimited and caps AI features at 60", async () => {
+test("free usage keeps manual recipes unlimited and starts new accounts at 30 shared imports", async () => {
   const [constants, recipes, users] = await Promise.all([
-    source("convex/constants.ts"),
+    source("convex/limitsModel.ts"),
     source("convex/recipes.ts"),
     source("convex/users.ts"),
   ]);
   assert.doesNotMatch(constants, /MANUAL_RECIPES/);
   assert.match(constants, /LINK_IMPORTS:\s*60/);
   assert.match(constants, /PHOTO_SCANS:\s*60/);
-  assert.match(recipes, /featureType === "manual_recipes"/);
+  assert.match(constants, /RECIPE_IMPORTS:\s*30/);
+  assert.match(recipes, /args.sourceImageUrl === "__AI_SCAN__" \? "photo_scans" : null/);
   assert.match(users, /Lebenslange Free-Counter/);
 });
 

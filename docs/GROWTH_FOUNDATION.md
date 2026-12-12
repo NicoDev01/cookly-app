@@ -64,8 +64,7 @@ werden nur vom lokalen Node-Server gelesen und nie an den Browser gesendet.
 - `billingUserId`, `anonymousId`, `sessionId`, `correlationId` und `operationId`
   verbinden Produktverhalten, Importe, Sentry, Marketing und Umsatz.
 - Manuelle Rezepte sind unbegrenzt.
-- Linkimporte und Foto-Scans sind für Free-Nutzer auf jeweils 60 lebenslange
-  erfolgreiche Nutzungen begrenzt.
+- Nach der [Freigabe](IMPORT_ROLLOUT.md) teilen sich Links und Fotos ein einmaliges Kontingent. Neue Konten starten mit 30, bestehende mit 120 abzüglich bisheriger Nutzung und zuzüglich ihrer Boni.
 
 ## Bestehende Nutzer
 

@@ -3,6 +3,10 @@
 
 ## [Unreleased]
 
+### Gemeinsame Rezeptimporte
+- Nach der [Freigabe](docs/IMPORT_ROLLOUT.md) teilen sich Links und Fotos ein Guthaben. Neue Konten starten mit 30 Importen. Bestehende Konten behalten ihre verbleibenden Importe, Scans und Boni.
+- Ein gespeichertes Rezept zählt einmal, auch bei mehreren Seiten. Manuelle Rezepte und normale Bild-Uploads bleiben kostenlos.
+
 ---
 
 

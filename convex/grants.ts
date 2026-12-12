@@ -3,8 +3,8 @@ import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { queueBonusGrantedEmail } from "./email";
-import { baseLimit, userBonus, userLimit } from "./lib/limits";
-import { applyGrant, validateGrant, type LimitFeature } from "./limitsModel";
+import { getRollout } from "./lib/limits";
+import { applyGrant, grantTarget, quotaFor, validateGrant, type LimitFeature, type Rollout } from "./limitsModel";
 
 const FEATURES: LimitFeature[] = ["link_imports", "photo_scans"];
 
@@ -15,7 +15,7 @@ const FEATURES: LimitFeature[] = ["link_imports", "photo_scans"];
  *   npx convex run grants:revoke  '{"batchId":"feedback-2026-12-x"}' --prod
  *   npx convex run grants:list    '{"email":"x@y.de"}' --prod
  * Eine Gutschrift erhöht das Limit des Kontos (users.bonusLimits), der Zähler bleibt unverändert.
- * Ohne `feature` gilt sie für Imports und Foto-Scans zugleich (+10 heißt: 70 Imports und 70 Scans).
+ * Nach Freigabe gilt jede neue Buchung genau einmal gemeinsam. Historische Buchungen bleiben rücknehmbar.
  * Eine batchId bucht pro Konto höchstens einmal; ein erneuter Aufruf ist daher gefahrlos.
  */
 
@@ -61,19 +61,17 @@ async function resolveTargets(ctx: QueryCtx, target: Target) {
   return [...new Map(users.map((user) => [user._id, user])).values()];
 }
 
-function usageOf(user: Doc<"users">, feature: LimitFeature) {
-  return feature === "link_imports" ? user.usageStats?.linkImports ?? 0 : user.usageStats?.photoScans ?? 0;
-}
-
-function summary(user: Doc<"users">) {
-  const [imports, scans] = FEATURES.map((feature) => `${usageOf(user, feature)}/${userLimit(user, feature)}`);
+function summary(user: Doc<"users">, rollout: Rollout) {
+  const format = (kind: LimitFeature) => {
+    const { used, limit } = quotaFor(user, rollout, kind);
+    return used + "/" + limit;
+  };
   return {
     userId: user._id,
     name: user.name ?? "",
     email: user.email ?? "",
     plan: user.subscription ?? "free",
-    imports,
-    scans,
+    ...(rollout ? { shared: format("link_imports") } : { imports: format("link_imports"), scans: format("photo_scans") }),
   };
 }
 
@@ -88,12 +86,13 @@ export const preview = internalQuery({
   args: { ...targetArgs, feature: featureArg, amount: v.number(), batchId: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const users = await resolveTargets(ctx, args);
-    const feature = args.feature ?? "both";
+    const rollout = await getRollout(ctx);
+    const feature = grantTarget(rollout, args.feature);
     const rows = [];
     for (const user of users) {
       const already = args.batchId ? Boolean(await inBatch(ctx, args.batchId, user._id)) : false;
       const after = already ? user : { ...user, bonusLimits: applyGrant(user.bonusLimits, feature, args.amount) };
-      rows.push({ ...summary(user), after: summary(after), alreadyGranted: already });
+      rows.push({ ...summary(user, rollout), after: summary(after, rollout), alreadyGranted: already });
     }
     return { count: rows.length, willGrant: rows.filter((row) => !row.alreadyGranted).length, users: rows };
   },
@@ -112,7 +111,8 @@ export const grant = internalMutation({
     const invalid = validateGrant(args);
     if (invalid) throw new ConvexError(invalid);
     const notify = args.notify ?? "none";
-    const feature = args.feature ?? "both";
+    const rollout = await getRollout(ctx);
+    const feature = grantTarget(rollout, args.feature);
 
     // Eine batchId steht für genau eine Aktion; dieselbe ID mit anderem Inhalt wäre ein Versehen.
     const first = await ctx.db.query("importGrants")
@@ -143,7 +143,7 @@ export const grant = internalMutation({
       const bonusLimits = applyGrant(user.bonusLimits, feature, args.amount);
       await ctx.db.patch(user._id, { bonusLimits, updatedAt: now });
       if (notify === "email") await queueBonusGrantedEmail(ctx, user, feature, args.amount, args.batchId);
-      granted.push(summary({ ...user, bonusLimits }));
+      granted.push(summary({ ...user, bonusLimits }, rollout));
     }
     return { batchId: args.batchId, granted: granted.length, skipped, users: granted };
   },
@@ -202,16 +202,14 @@ export const list = internalQuery({
     }
     const user = args.userId ? await ctx.db.get(args.userId) : args.email ? await findByEmail(ctx, args.email) : null;
     if (!user) throw new ConvexError("Konto nicht gefunden (userId, email oder batchId angeben)");
+    const rollout = await getRollout(ctx);
     const grants = await ctx.db.query("importGrants").withIndex("by_user", (q) => q.eq("userId", user._id)).take(200);
     return {
       userId: user._id,
       name: user.name ?? "",
-      limits: Object.fromEntries(FEATURES.map((feature) => [feature, {
-        used: usageOf(user, feature),
-        base: baseLimit(feature),
-        bonus: userBonus(user, feature),
-        limit: userLimit(user, feature),
-      }])),
+      limits: rollout
+        ? { shared: quotaFor(user, rollout) }
+        : Object.fromEntries(FEATURES.map(feature => [feature, quotaFor(user, null, feature)])),
       grants,
     };
   },

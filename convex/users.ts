@@ -1,12 +1,13 @@
 import { query, mutation, internalMutation, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { userBonus, userLimit } from "./lib/limits";
+import { availability, getRollout, recordImport } from "./lib/limits";
+import { FREE_LIMITS, quotaFor, type LimitFeature } from "./limitsModel";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { hasProAccess, setProviderStatus, upsertEntitlement } from "./billing";
 import { internal } from "./_generated/api";
-import { queueLimitReachedEmail, queueWelcomeEmail } from "./email";
+import { queueWelcomeEmail } from "./email";
 
 // ============================================================
 // HELPER
@@ -39,14 +40,24 @@ async function getUserByAuthUserId(ctx: QueryCtx | MutationCtx, authUserId: stri
   return await ctx.db.get(authUserId as Id<"users">);
 }
 
-async function activeImports(ctx: QueryCtx, userId: Id<"users">, feature: "link_imports" | "photo_scans") {
-  const rows = await Promise.all(["reserved", "running"].map((status) =>
-    ctx.db.query("importOperations")
-      .withIndex("by_user_feature_status", (q) => q.eq("userId", userId).eq("feature", feature).eq("status", status as "reserved" | "running"))
-      .collect()
-  ));
-  return rows[0].length + rows[1].length;
-}
+/** Genau einmal nach dem Store-Rollout ausführen. Wiederholen verschiebt den Stichtag nicht. */
+export const activateSharedImports = internalMutation({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const existing = await getRollout(ctx);
+    if (existing) return existing._creationTime;
+    const id = await ctx.db.insert("importRollout", { newAccountLimit: FREE_LIMITS.RECIPE_IMPORTS });
+    return (await ctx.db.get(id))!._creationTime;
+  },
+});
+
+// Öffentliche Angebotsinformation vor der Registrierung, ohne Kontodaten.
+export const signupImportLimit = query({
+  args: {},
+  returns: v.union(v.null(), v.number()),
+  handler: async ctx => (await getRollout(ctx))?.newAccountLimit ?? null,
+});
 
 const stripeEnvironment = () => process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_") ? "production" as const : "sandbox" as const;
 
@@ -67,7 +78,10 @@ export const getCurrentUser = query({
       .query("users")
       .withIndex("by_authUserId", (q) => q.eq("authUserId", authUserId.toString()))
       .first();
-    if (linkedUser) return linkedUser;
+    if (linkedUser) {
+      const rollout = await getRollout(ctx);
+      return { ...linkedUser, importQuota: rollout ? quotaFor(linkedUser, rollout) : null };
+    }
 
     // Trigger createOrSyncUser in the client bootstrap flow.
     return null;
@@ -94,61 +108,19 @@ export const canCreateManualRecipe = query({
   },
 });
 
-/**
- * Prüft ob User einen Link Import machen kann
- */
-export const canImportFromLink = query({
-  args: {},
-  handler: async (ctx) => {
-    const user = await getCurrentUserFromCtx(ctx);
-    if (!user) return { canProceed: false, error: "NOT_AUTHENTICATED" };
-    const subscription = await hasProAccess(ctx, user._id) ? (user.subscription === "pro_yearly" ? "pro_yearly" : "pro_monthly") : "free";
+async function canImport(ctx: QueryCtx, feature: LimitFeature) {
+  const user = await getCurrentUserFromCtx(ctx);
+  if (!user) return { canProceed: false, error: "NOT_AUTHENTICATED" } as const;
+  if (await hasProAccess(ctx, user._id)) {
+    const subscription = user.subscription === "pro_yearly" ? "pro_yearly" : "pro_monthly";
+    return { canProceed: true, isPro: true, subscription } as const;
+  }
+  return { ...await availability(ctx, user, feature), isPro: false, subscription: "free" as const };
+}
 
-    if (subscription !== "free") {
-      return { canProceed: true, isPro: true, subscription };
-    }
-
-    const current = (user.usageStats?.linkImports || 0) + await activeImports(ctx, user._id, "link_imports");
-    const limit = userLimit(user, "link_imports");
-    return {
-      canProceed: current < limit,
-      isPro: false,
-      subscription: "free" as const,
-      current,
-      limit,
-      remaining: Math.max(0, limit - current),
-      feature: "link_imports" as const,
-    };
-  },
-});
-
-/**
- * Prüft ob User ein Foto scannen kann
- */
-export const canScanPhoto = query({
-  args: {},
-  handler: async (ctx) => {
-    const user = await getCurrentUserFromCtx(ctx);
-    if (!user) return { canProceed: false, error: "NOT_AUTHENTICATED" };
-    const subscription = await hasProAccess(ctx, user._id) ? (user.subscription === "pro_yearly" ? "pro_yearly" : "pro_monthly") : "free";
-
-    if (subscription !== "free") {
-      return { canProceed: true, isPro: true, subscription };
-    }
-
-    const current = (user.usageStats?.photoScans || 0) + await activeImports(ctx, user._id, "photo_scans");
-    const limit = userLimit(user, "photo_scans");
-    return {
-      canProceed: current < limit,
-      isPro: false,
-      subscription: "free" as const,
-      current,
-      limit,
-      remaining: Math.max(0, limit - current),
-      feature: "photo_scans" as const,
-    };
-  },
-});
+// Alte Clients verwenden beide Endpunkte und die bisherigen feature-Namen.
+export const canImportFromLink = query({ args: {}, handler: ctx => canImport(ctx, "link_imports") });
+export const canScanPhoto = query({ args: {}, handler: ctx => canImport(ctx, "photo_scans") });
 
 /**
  * Get usage stats (für ProfilePage)
@@ -159,19 +131,15 @@ export const getUsageStats = query({
     const user = await getCurrentUserFromCtx(ctx);
     if (!user) return null;
 
-    const isPro = await hasProAccess(ctx, user._id);
+    const rollout = await getRollout(ctx);
+    const imports = quotaFor(user, rollout);
+    const scans = quotaFor(user, rollout, "photo_scans");
     return {
       usage: user.usageStats,
-      isPro,
-      limits: {
-        recipes: null,
-        imports: userLimit(user, "link_imports"),
-        scans: userLimit(user, "photo_scans"),
-      },
-      bonus: {
-        imports: userBonus(user, "link_imports"),
-        scans: userBonus(user, "photo_scans"),
-      },
+      isPro: await hasProAccess(ctx, user._id),
+      importQuota: rollout ? imports : null,
+      limits: { recipes: null, imports: imports.limit, scans: scans.limit },
+      bonus: { imports: imports.bonus, scans: scans.bonus },
     };
   },
 });
@@ -454,7 +422,7 @@ export const updateSubscription = mutation({
 
 /**
  * Erhöht den entsprechenden Usage Counter nach erfolgreichem Insert.
- * Wird von recipes.ts etc. aufgerufen.
+ * Kompatibilität für frühere interne Aufrufer. Neue Importe buchen direkt in der Speichertransaktion.
  */
 export const incrementUsageCounter = internalMutation({
   args: {
@@ -469,34 +437,7 @@ export const incrementUsageCounter = internalMutation({
     const user = await ctx.db.get(args.userId);
     if (!user) throw new Error("User not found");
 
-    // Pro User brauchen keine Counter
-    if (await hasProAccess(ctx, user._id)) return;
-
-    const currentStats = user.usageStats || {
-      manualRecipes: 0,
-      linkImports: 0,
-      photoScans: 0,
-      subscriptionStartDate: undefined,
-      subscriptionEndDate: undefined,
-      resetOnDowngrade: false,
-    };
-
-    const updates: Record<string, unknown> = {};
-    switch (args.feature) {
-      case "manual_recipes":
-        return;
-      case "link_imports":
-        updates.usageStats = { ...currentStats, linkImports: (currentStats.linkImports || 0) + 1 };
-        break;
-      case "photo_scans":
-        updates.usageStats = { ...currentStats, photoScans: (currentStats.photoScans || 0) + 1 };
-        break;
-    }
-
-    await ctx.db.patch(user._id, { ...updates, updatedAt: Date.now() });
-    const next = args.feature === "link_imports" ? (currentStats.linkImports || 0) + 1 : (currentStats.photoScans || 0) + 1;
-    const limit = userLimit(user, args.feature);
-    if (next === limit) await queueLimitReachedEmail(ctx, user, args.feature, limit);
+    if (args.feature !== "manual_recipes") await recordImport(ctx, user, args.feature);
   },
 });
 
@@ -507,30 +448,10 @@ export const getPhotoScanLimitStatusByAuthUserId = internalQuery({
     if (!user) throw new Error("NOT_AUTHENTICATED");
 
     const subscription = await hasProAccess(ctx, user._id) ? (user.subscription === "pro_yearly" ? "pro_yearly" : "pro_monthly") : "free";
-    const current = user.usageStats?.photoScans || 0;
-    const limit = userLimit(user, "photo_scans");
-
-    if (subscription !== "free") {
-      return {
-        canProceed: true,
-        isPro: true,
-        subscription,
-        current,
-        limit,
-        remaining: Number.MAX_SAFE_INTEGER,
-        feature: "photo_scans" as const,
-      };
-    }
-
-    return {
-      canProceed: current < limit,
-      isPro: false,
-      subscription: "free" as const,
-      current,
-      limit,
-      remaining: Math.max(0, limit - current),
-      feature: "photo_scans" as const,
-    };
+    const state = await availability(ctx, user, "photo_scans");
+    return subscription === "free"
+      ? { ...state, isPro: false, subscription }
+      : { ...state, isPro: true, subscription, canProceed: true, remaining: Number.MAX_SAFE_INTEGER };
   },
 });
 

@@ -3,8 +3,7 @@ import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
 import { AlertTriangle, Link2, Sparkles, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { FREE_LIMITS } from '../../convex/constants';
-import { effectiveLimit, type BonusLimits } from '../../convex/limitsModel';
+import { FREE_LIMITS, effectiveLimit, type BonusLimits } from '../../convex/limitsModel';
 import { APP_VERSION } from '../../utils/appInfo';
 import { LEGAL_LINKS } from '../../utils/legalLinks';
 import { showsExternalPaymentBranding } from '../../utils/paymentBranding';
@@ -31,6 +30,7 @@ export type ProfileUser = {
   };
   /** Geschenkte Imports/Scans; erhöhen das Free-Limit (convex/grants.ts). */
   bonusLimits?: BonusLimits;
+  importQuota?: { used: number; limit: number; remaining: number } | null;
 };
 
 /** Laufende Pro-Periode aus `billing.getSummary`. */
@@ -116,7 +116,8 @@ const ProfileView: React.FC<Props> = ({
   const subscriptionEndDate = endMs ? new Date(endMs) : null;
   const planLabel = (renewal?.plan ?? user.subscription) === 'pro_yearly' ? 'Jahresabo' : 'Monatsabo';
   const endLabel = subscriptionEndDate?.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
-  // Gerade laufende Importe zählen erst mit, wenn sie fertig sind; dafür entfallen zwei Abfragen.
+  const quota = user.importQuota;
+  // Übergangsansicht bis zur serverseitigen Freigabe und für offline gespeicherte alte Konten.
   const linkUsage = { current: user.usageStats?.linkImports ?? 0, limit: effectiveLimit(FREE_LIMITS.LINK_IMPORTS, user.bonusLimits, 'link_imports') };
   const scanUsage = { current: user.usageStats?.photoScans ?? 0, limit: effectiveLimit(FREE_LIMITS.PHOTO_SCANS, user.bonusLimits, 'photo_scans') };
   // Konto-ID, Version und Plattform vorausgefüllt, damit Support-Mails sofort zuzuordnen sind.
@@ -207,13 +208,20 @@ const ProfileView: React.FC<Props> = ({
               </div>
             ) : (
               <div className="space-y-4">
-                {/* Eine volle Karte führt direkt zum Upgrade */}
-                <UsageCard full={linkUsage.current >= linkUsage.limit} onUpgrade={onUpgrade}>
-                  <UsageRow label="Importe" hint="Instagram, TikTok, Facebook und Websites" current={linkUsage.current} limit={linkUsage.limit} icon={Link2} />
-                </UsageCard>
-                <UsageCard full={scanUsage.current >= scanUsage.limit} onUpgrade={onUpgrade}>
-                  <UsageRow label="Rezept-Scans" hint="Kochbuchseiten, Rezeptkarten und Fotos" current={scanUsage.current} limit={scanUsage.limit} icon={Sparkles} />
-                </UsageCard>
+                {quota ? (
+                  <UsageCard full={quota.remaining === 0} onUpgrade={onUpgrade}>
+                    <UsageRow label="Rezeptimporte" hint="Social Media, Websites und Fotos" current={quota.used} limit={quota.limit} icon={Sparkles} />
+                  </UsageCard>
+                ) : (
+                  <>
+                    <UsageCard full={linkUsage.current >= linkUsage.limit} onUpgrade={onUpgrade}>
+                      <UsageRow label="Importe" hint="Instagram, TikTok, Facebook und Websites" current={linkUsage.current} limit={linkUsage.limit} icon={Link2} />
+                    </UsageCard>
+                    <UsageCard full={scanUsage.current >= scanUsage.limit} onUpgrade={onUpgrade}>
+                      <UsageRow label="Rezept-Scans" hint="Kochbuchseiten, Rezeptkarten und Fotos" current={scanUsage.current} limit={scanUsage.limit} icon={Sparkles} />
+                    </UsageCard>
+                  </>
+                )}
 
                 <div className="space-y-8 flex flex-col items-center pt-8">
                   <p className="text-4xl md:text-5xl font-bold tracking-tight text-center">

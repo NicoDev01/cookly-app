@@ -80,7 +80,6 @@ const getLimitMessage = (errorData: StructuredError) => {
     return errorData.message.trim();
   }
   if (errorData.feature === 'manual_recipes') return 'Manuelle Rezepte sind unbegrenzt.';
-  if (errorData.feature === 'photo_scans') return 'Du hast dein Limit für Foto-Scans erreicht.';
   return 'Du hast dein Import-Limit erreicht.';
 };
 

@@ -1,3 +1,5 @@
+> Historischer Stand. Für Importlimits und Gutschriften gilt ab Freigabe der [Rollout-Plan](IMPORT_ROLLOUT.md).
+
 # Cookly-App Codebase Analyse
 
 ## Inhaltsverzeichnis

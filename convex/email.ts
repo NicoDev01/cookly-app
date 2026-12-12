@@ -6,7 +6,7 @@ import { internalMutation, internalQuery, type ActionCtx, type MutationCtx } fro
 import { enqueueIntegration } from "./integrations";
 import { bonusGrantedEmail, greetingName, limitReachedEmail, welcomeEmail, type LimitFeature } from "./lib/emailTemplates";
 import { sendResendEmail } from "./lib/resend";
-import type { GrantFeature } from "./limitsModel";
+import { quotaFor, type GrantFeature } from "./limitsModel";
 
 /**
  * Nutzer-Mails laufen über die Integrations-Queue (Wiederholung, Status im Admin).
@@ -36,6 +36,15 @@ export async function queueWelcomeEmail(ctx: MutationCtx, userId: Id<"users">) {
  */
 export async function queueLimitReachedEmail(ctx: MutationCtx, user: Doc<"users">, feature: LimitFeature, limit: number) {
   if (!user.email) return;
+  if (feature === "shared") {
+    // Persönliche Sperren und bereits verschickte Limit-Mails aus dem alten Modell respektieren.
+    for (const previous of ["link_imports", "photo_scans"] as const) {
+      const job = await ctx.db.query("integrationJobs")
+        .withIndex("by_provider_dedupe", q => q.eq("provider", "resend").eq("dedupeKey", limitEmailKey(user._id, previous)))
+        .unique();
+      if (job?.status === "succeeded") return;
+    }
+  }
   await queueUserEmail(ctx, limitEmailKey(user._id, feature), {
     userId: user._id, template: "limit_reached", feature, limit,
   });
@@ -49,11 +58,13 @@ const limitEmailKey = (userId: Id<"users">, feature: LimitFeature) => `limit_rea
  *   npx convex run email:suppressLimitEmail '{"userId":"..."}' --prod
  */
 export const suppressLimitEmail = internalMutation({
-  args: { userId: v.id("users"), feature: v.optional(v.union(v.literal("link_imports"), v.literal("photo_scans"))) },
+  args: { userId: v.id("users"), feature: v.optional(v.union(v.literal("link_imports"), v.literal("photo_scans"), v.literal("shared"))) },
   handler: async (ctx, { userId, feature }) => {
     if (!await ctx.db.get(userId)) throw new Error("Konto nicht gefunden");
     const result: Record<string, string> = {};
-    for (const single of feature ? [feature] : (["link_imports", "photo_scans"] as const)) {
+    const shared = await ctx.db.query("importRollout").unique();
+    const features: LimitFeature[] = shared ? ["shared"] : feature ? [feature] : ["link_imports", "photo_scans"];
+    for (const single of features) {
       const dedupeKey = limitEmailKey(userId, single);
       const existing = await ctx.db.query("integrationJobs")
         .withIndex("by_provider_dedupe", (q) => q.eq("provider", "resend").eq("dedupeKey", dedupeKey))
@@ -96,7 +107,9 @@ export const recipient = internalQuery({
   handler: async (ctx, { userId }) => {
     const user = await ctx.db.get(userId);
     if (!user?.email) return null;
-    return { email: user.email, name: greetingName(user.name, user.email) };
+    const rollout = await ctx.db.query("importRollout").unique();
+    return { email: user.email, name: greetingName(user.name, user.email),
+      quota: rollout ? quotaFor(user, rollout) : null, isPro: (user.subscription ?? "free") !== "free" };
   },
 });
 
@@ -104,8 +117,10 @@ export const recipient = internalQuery({
 export async function deliverUserEmail(ctx: ActionCtx, dedupeKey: string, payload: EmailPayload) {
   const to = await ctx.runQuery(internal.email.recipient, { userId: payload.userId });
   if (!to) return; // Konto gelöscht oder ohne Adresse: nichts zu tun.
+  // Keine veraltete Limit-Mail nach Umstellung, Upgrade oder Bonus.
+  if (payload.template === "limit_reached" && (to.isPro || (to.quota && (payload.feature !== "shared" || to.quota.remaining > 0)))) return;
   const content = payload.template === "welcome"
-    ? welcomeEmail(to.name)
+    ? welcomeEmail(to.name, to.quota?.base)
     : payload.template === "limit_reached"
       ? limitReachedEmail(to.name, payload.feature, payload.limit)
       : bonusGrantedEmail(to.name, payload.feature, payload.amount);

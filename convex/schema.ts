@@ -5,6 +5,9 @@ import { authTables } from "@convex-dev/auth/server";
 export default defineSchema({
   ...authTables,
 
+  // Einmalige Freigabe. Die unveränderliche _creationTime trennt Neu- und Bestandskonten.
+  importRollout: defineTable({ newAccountLimit: v.number() }),
+
   // USERS - Convex Auth + Subscription Data
   users: defineTable({
     // Convex Auth identity link
@@ -45,6 +48,7 @@ export default defineSchema({
 
     // Summe aller Gutschriften aus importGrants; erhöht das Free-Limit dieses Kontos (convex/grants.ts).
     bonusLimits: v.optional(v.object({
+      shared: v.optional(v.number()),
       linkImports: v.optional(v.number()),
       photoScans: v.optional(v.number()),
     })),
@@ -263,6 +267,8 @@ export default defineSchema({
     extraSourceAssetIds: v.optional(v.array(v.id("_storage"))),
     // Foto-Scan: Server legt das Rezept selbst an (neue Clients); alte Clients speichern den Entwurf selbst.
     saveRecipe: v.optional(v.boolean()),
+    startedAsPro: v.optional(v.boolean()),
+    chargeOnSave: v.optional(v.boolean()),
     // Foto vom fertigen Gericht als Rezeptbild (nur mit saveRecipe), bis zum Speichern ein pending Asset.
     dishImage: v.optional(v.object({
       storageId: v.id("_storage"),
@@ -291,6 +297,7 @@ export default defineSchema({
     committedAt: v.optional(v.number()),
   })
   .index("by_user_operation", ["userId", "operationId"])
+  .index("by_user_charge_status", ["userId", "startedAsPro", "status"])
   .index("by_user_feature_status", ["userId", "feature", "status"])
   .index("by_status_expiresAt", ["status", "expiresAt"])
   .index("by_user_canonicalUrlHash", ["userId", "canonicalUrlHash"]),
@@ -427,7 +434,7 @@ export default defineSchema({
   // Eine Aktion (batchId) bucht pro Konto höchstens einmal.
   importGrants: defineTable({
     userId: v.id("users"),
-    feature: v.union(v.literal("both"), v.literal("link_imports"), v.literal("photo_scans")),
+    feature: v.union(v.literal("shared"), v.literal("both"), v.literal("link_imports"), v.literal("photo_scans")),
     amount: v.number(),
     reason: v.string(),
     batchId: v.string(),

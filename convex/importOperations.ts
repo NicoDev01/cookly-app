@@ -3,8 +3,7 @@ import { v, type ObjectType } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { userLimit } from "./lib/limits";
-import { queueLimitReachedEmail } from "./email";
+import { checkImport, recordImport } from "./lib/limits";
 import { consumeProviderBudget, consumeRateLimit, type ProviderBudget, type RateLimitBucket } from "./rateLimiter";
 import { adjustCategoryCount, ensureCategoryExists, insertRecipe } from "./recipes";
 import { storeAnalyticsEvent } from "./analytics";
@@ -91,28 +90,6 @@ function supportsProvider(value: Exclude<Provider, "photo_scan">, sourceUrl: str
 async function urlHash(value: string) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-function usage(user: Doc<"users">, feature: Feature) {
-  return feature === "link_imports" ? user.usageStats?.linkImports ?? 0 : user.usageStats?.photoScans ?? 0;
-}
-
-
-async function incrementUsage(ctx: Parameters<typeof insertRecipe>[0], user: Doc<"users">, feature: Feature) {
-  if ((user.subscription ?? "free") !== "free") return;
-  const stats = user.usageStats ?? {};
-  const next = usage(user, feature) + 1;
-  await ctx.db.patch(user._id, {
-    usageStats: {
-      ...stats,
-      ...(feature === "link_imports"
-        ? { linkImports: next }
-        : { photoScans: next }),
-    },
-    updatedAt: Date.now(),
-  });
-  const featureLimit = userLimit(user, feature);
-  if (next === featureLimit) await queueLimitReachedEmail(ctx, user, feature, featureLimit);
 }
 
 function providerCosts(value: Provider): ProviderBudget[] {
@@ -257,16 +234,7 @@ async function startLinkImportCore(
 
   const user = await ctx.db.get(userId);
   if (!user) throw new Error("NOT_AUTHENTICATED");
-  const active = (await Promise.all(["reserved", "running"].map((status) =>
-    ctx.db.query("importOperations")
-      .withIndex("by_user_feature_status", (q) => q.eq("userId", userId).eq("feature", feature).eq("status", status as "reserved" | "running"))
-      .collect()
-  ))).flat().length;
-  const current = usage(user, feature);
-  const featureLimit = userLimit(user, feature);
-  if ((user.subscription ?? "free") === "free" && current + active >= featureLimit) {
-    throw new Error(JSON.stringify({ type: "LIMIT_REACHED", feature, current, limit: featureLimit }));
-  }
+  const { startedAsPro } = await checkImport(ctx, user, feature);
 
   const bucket = (args.provider === "photo_scan" ? "photo" : args.provider) as RateLimitBucket;
   const rate = await consumeRateLimit(ctx, userId, bucket);
@@ -289,6 +257,7 @@ async function startLinkImportCore(
     sourceAssetId: args.sourceAssetId,
     extraSourceAssetIds: extraAssetIds.length ? extraAssetIds : undefined,
     saveRecipe: args.saveRecipe || undefined,
+    startedAsPro: startedAsPro || undefined,
     dishImage: args.dishImage,
     input: args.input,
     status: "reserved",
@@ -450,7 +419,7 @@ export const completeLink = internalMutation({
 
     const user = await ctx.db.get(args.userId);
     if (!user) throw new Error("NOT_AUTHENTICATED");
-    if (!args.recipeId) await incrementUsage(ctx, user, "link_imports");
+    if (!args.recipeId && !args.staleRecipeId && !operation.startedAsPro) await recordImport(ctx, user, "link_imports");
     const now = Date.now();
     await ctx.db.patch(operation._id, {
       status: "succeeded",
@@ -470,7 +439,7 @@ export const completeLink = internalMutation({
     });
     await trackImport(ctx, user, operation, "import_succeeded", {
       recipeId: String(recipeId),
-      recipeCreated: !args.recipeId,
+      recipeCreated: !args.recipeId && !args.staleRecipeId,
       ...(args.scrapeStats && {
         scrapeMs: args.scrapeStats.scrapeMs,
         attemptCount: args.scrapeStats.attemptsStarted,
@@ -510,10 +479,10 @@ export const completePhoto = internalMutation({
     if (operation.status !== "running") throw new Error("IMPORT_OPERATION_NOT_RUNNING");
     const user = await ctx.db.get(args.userId);
     if (!user) throw new Error("NOT_AUTHENTICATED");
-    await incrementUsage(ctx, user, "photo_scans");
     const now = Date.now();
 
     if (operation.saveRecipe) {
+      if (!operation.startedAsPro) await recordImport(ctx, user, "photo_scans");
       // Rezept direkt anlegen: Der Scan geht nicht verloren, wenn die App währenddessen geschlossen wird.
       const doc = args.resultDraft;
       const dish = operation.dishImage;
@@ -560,6 +529,7 @@ export const completePhoto = internalMutation({
     await ctx.db.patch(operation._id, {
       status: "succeeded",
       resultDraft: args.resultDraft,
+      chargeOnSave: !operation.startedAsPro,
       input: undefined,
       sourceUrl: undefined,
       sourceAssetId: undefined,

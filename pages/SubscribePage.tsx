@@ -26,7 +26,6 @@ import { showsExternalPaymentBranding } from "@/utils/paymentBranding";
 import ExternalLink from "@/components/ExternalLink";
 import { LEGAL_LINKS } from "@/utils/legalLinks";
 import { ONB_IMG } from "@/components/onboarding/onboardingData";
-import { FREE_LIMITS } from "@/convex/constants";
 import ProUnlocked from "@/components/subscribe/ProUnlocked";
 
 /** Was Pro wirklich freischaltet: Free hat nur Kontingente für Importe und Scans. */
@@ -210,7 +209,9 @@ export default function SubscribePage() {
           </p>
           {!isPro && (
             <p className="text-sm text-muted-foreground">
-              Free: {FREE_LIMITS.LINK_IMPORTS} Importe und {FREE_LIMITS.PHOTO_SCANS} Rezept-Scans
+              {currentUser?.importQuota
+                ? `Noch ${currentUser.importQuota.remaining} von ${currentUser.importQuota.limit} Rezeptimporten verfügbar`
+                : 'Im kostenlosen Tarif sind Rezeptimporte begrenzt.'}
             </p>
           )}
         </div>

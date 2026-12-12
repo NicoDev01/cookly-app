@@ -1,3 +1,5 @@
+> Historischer Stand. Für Importlimits und Gutschriften gilt ab Freigabe der [Rollout-Plan](IMPORT_ROLLOUT.md).
+
 # Usage Limits System Documentation
 
 This document provides a comprehensive overview of the usage limits system in Cookly, a multi-tenant SaaS recipe application.

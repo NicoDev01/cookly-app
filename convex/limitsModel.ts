@@ -3,18 +3,19 @@
  * Effektives Free-Limit = Grundlimit + Summe der Gutschriften des Kontos.
  */
 
+export const FREE_LIMITS = { RECIPE_IMPORTS: 30, LINK_IMPORTS: 60, PHOTO_SCANS: 60 } as const;
 export type LimitFeature = "link_imports" | "photo_scans";
-/** Eine Gutschrift gilt standardmäßig für beides: Imports (Social Media, Web) und Foto-Scans. */
-export type GrantFeature = LimitFeature | "both";
+/** Alte "both"-Buchungen behalten beide Anteile, "shared" zählt nur einmal. */
+export type GrantFeature = LimitFeature | "both" | "shared";
 
-export function grantFeatures(feature: GrantFeature): LimitFeature[] {
+function grantFeatures(feature: Exclude<GrantFeature, "shared">): LimitFeature[] {
   return feature === "both" ? ["link_imports", "photo_scans"] : [feature];
 }
-export type BonusLimits = { linkImports?: number; photoScans?: number };
+export type BonusLimits = { shared?: number; linkImports?: number; photoScans?: number };
 
 export const MAX_GRANT_AMOUNT = 1000;
 
-export function bonusKey(feature: LimitFeature): keyof BonusLimits {
+export function bonusKey(feature: LimitFeature): "linkImports" | "photoScans" {
   return feature === "link_imports" ? "linkImports" : "photoScans";
 }
 
@@ -26,9 +27,38 @@ export function effectiveLimit(base: number, bonus: BonusLimits | undefined, fea
   return base + bonusFor(bonus, feature);
 }
 
+export type Rollout = { _creationTime: number; newAccountLimit: number } | null;
+type Account = {
+  _creationTime: number;
+  usageStats?: { linkImports?: number; photoScans?: number };
+  bonusLimits?: BonusLimits;
+};
+
+/** Kein Umschreiben der Konten. Alte Bonusbuchungen und beide Verbrauchszähler bleiben erhalten. */
+export function quotaFor(user: Account, rollout: Rollout, feature: LimitFeature = "link_imports") {
+  const { usageStats: stats, bonusLimits: grants } = user;
+  const legacyTotal = FREE_LIMITS.LINK_IMPORTS + FREE_LIMITS.PHOTO_SCANS;
+  const base = rollout
+    ? (user._creationTime <= rollout._creationTime ? legacyTotal : rollout.newAccountLimit)
+    : (feature === "link_imports" ? FREE_LIMITS.LINK_IMPORTS : FREE_LIMITS.PHOTO_SCANS);
+  const bonus = rollout
+    ? bonusFor(grants, "link_imports") + bonusFor(grants, "photo_scans") + (grants?.shared ?? 0)
+    : bonusFor(grants, feature);
+  const used = rollout
+    ? (stats?.linkImports ?? 0) + (stats?.photoScans ?? 0)
+    : stats?.[bonusKey(feature)] ?? 0;
+  const limit = base + bonus;
+  return { shared: !!rollout, base, bonus, used, limit, remaining: Math.max(0, limit - used) };
+}
+
+export function grantTarget(rollout: Rollout, requested?: Exclude<GrantFeature, "shared">): GrantFeature {
+  return rollout ? "shared" : requested ?? "both";
+}
+
 /** Neue Summe nach einer Buchung; fällt nie unter 0. */
 export function applyGrant(bonus: BonusLimits | undefined, feature: GrantFeature, amount: number): BonusLimits {
   const next = { ...bonus };
+  if (feature === "shared") return { ...next, shared: Math.max(0, (next.shared ?? 0) + amount) };
   for (const single of grantFeatures(feature)) {
     const key = bonusKey(single);
     next[key] = Math.max(0, (next[key] ?? 0) + amount);

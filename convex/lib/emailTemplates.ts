@@ -1,11 +1,11 @@
-import { FREE_LIMITS } from "../constants";
+import { FREE_LIMITS } from "../limitsModel";
 
 /**
  * Nutzer-Mails von Cookly. Hell, eine Spalte, Inline-CSS und Tabellen, weil Gmail <style>
  * entfernt und Outlook kein Flexbox kann. Texte nur hier ändern.
  */
 
-export type LimitFeature = "link_imports" | "photo_scans";
+export type LimitFeature = "link_imports" | "photo_scans" | "shared";
 export type EmailContent = { subject: string; html: string; text: string };
 
 const escapeHtml = (value: string) =>
@@ -32,17 +32,19 @@ function layout(paragraphs: string[], footer: string) {
 
 /** Preis wie in convex/stripe.ts (pro_monthly) und auf der Website. */
 const PRO_MONTHLY_PRICE = "2,99 €";
-/** Wird bisher von Hand gutgeschrieben (Zähler in usageStats senken), siehe docs/IMPORT_BONUS_PLAN_2026-12.md. */
+/** Wird über grants:grant gutgeschrieben, siehe docs/IMPORT_BONUS_PLAN_2026-12.md. */
 const FEEDBACK_BONUS = 10;
 
 const SERVICE_FOOTER ="Du bekommst diese Mail, weil du ein Cookly-Konto hast. Fragen? Antworte einfach auf diese Mail.";
 
-export function welcomeEmail(name: string): EmailContent {
+export function welcomeEmail(name: string, sharedLimit?: number): EmailContent {
   const hello = name ? `Hallo ${escapeHtml(name)},` : "Hallo,";
   const textHello = name ? `Hallo ${name},` : "Hallo,";
   const lines = [
     "schön, dass du da bist! Mit Cookly sammelst du Rezepte aus Instagram, TikTok, Facebook, Websites und Fotos an einem Ort.",
-    `Und das Beste: Du hast sogar ${FREE_LIMITS.LINK_IMPORTS} Imports und ${FREE_LIMITS.PHOTO_SCANS} Foto-Scans gratis. Importiere mit nur einem Klick all deine Lieblingsrezepte.`,
+    sharedLimit !== undefined
+      ? `Du hast ${sharedLimit} kostenlose Rezeptimporte für Social Media, Websites und Fotos zusammen. Eigene Rezepte und ihre Bilder bleiben kostenlos.`
+      : `Du hast ${FREE_LIMITS.LINK_IMPORTS} Link-Importe und ${FREE_LIMITS.PHOTO_SCANS} Foto-Scans gratis.`,
     "Wenn etwas nicht klappt oder du Ideen oder Anregungen hast, antworte gern einfach auf diese Mail. Sie kommt direkt bei mir an und ich lese wirklich jede Mail!",
     "Viel Spaß beim Kochen",
     "Nico von Cookly",
@@ -55,7 +57,7 @@ export function welcomeEmail(name: string): EmailContent {
 }
 
 export function limitReachedEmail(name: string, feature: LimitFeature, limit: number): EmailContent {
-  const what = feature === "link_imports" ? "Imports" : "Foto-Scans";
+  const what = feature === "shared" ? "Rezeptimporte" : feature === "link_imports" ? "Link-Importe" : "Foto-Scans";
   const hello = name ? `Hallo ${name},` : "Hallo,";
   const lines = [
     `wow, du bist wirklich ein Power-User! Leider sind alle deine ${limit} kostenlosen ${what} verbraucht.`,
@@ -72,7 +74,7 @@ export function limitReachedEmail(name: string, feature: LimitFeature, limit: nu
 }
 
 export function bonusGrantedEmail(name: string, feature: LimitFeature | "both", amount: number): EmailContent {
-  const what = feature === "both" ? "Imports und Foto-Scans" : feature === "link_imports" ? "Imports" : "Foto-Scans";
+  const what = feature === "both" ? "Imports und Foto-Scans" : feature === "shared" ? "Rezeptimporte" : feature === "link_imports" ? "Link-Importe" : "Foto-Scans";
   const hello = name ? `Hallo ${name},` : "Hallo,";
   const lines = [
     `gute Nachrichten: Ich habe dir ${feature === "both" ? "je " : ""}${amount} zusätzliche ${what} gutgeschrieben. Sie sind schon freigeschaltet, du kannst sie ab sofort in der App nutzen.`,

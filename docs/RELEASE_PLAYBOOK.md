@@ -3,6 +3,8 @@
 Ablauf für jedes Update nach dem Launch. iOS 1.4.20 (Build 6) ist seit 21.10.2026 live,
 Android steht im geschlossenen Alpha-Test (1.4.20, versionCode 32).
 
+**Nächster Release** · [Gemeinsame Rezeptimporte aktivieren](IMPORT_ROLLOUT.md). Der Build allein schaltet die neuen Kontingente nicht frei.
+
 ## 1. Was ohne Review live geht und was nicht
 
 | Änderung | Weg | Review? |
