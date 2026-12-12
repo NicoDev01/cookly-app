@@ -1,0 +1,98 @@
+.lab-studio {
+  --leaf: #2f5d46;
+  --edge: #dae3dc;
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / 244px minmax(0, 1fr);
+  height: 100dvh;
+  overflow: auto;
+  color: #172b20;
+  background: white;
+  font: 14px/1.4 system-ui, sans-serif;
+  color-scheme: light;
+}
+.lab-studio header, .lab-studio header a, .lab-studio button, .ls-toggle, .ls-variant,
+.ls-colors, .ls-colors label, .ls-undo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lab-studio header {
+  grid-column: 1 / -1;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--edge);
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.lab-studio header a { font-size: 18px; font-weight: 750; letter-spacing: -.5px; }
+.lab-studio header img { border-radius: 9px; }
+.lab-studio button, .lab-studio select {
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 550;
+  color: #223b2c;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 11px;
+  cursor: pointer;
+  justify-content: center;
+}
+.lab-studio svg { width: 16px; height: 16px; }
+.lab-studio button:hover:enabled, .lab-studio select:hover { border-color: var(--leaf); }
+.lab-studio button.ls-copy { width: 100%; color: var(--leaf); background: #edf3ee; }
+.lab-studio button:disabled { opacity: .46; cursor: default; }
+.ls-toggle { background: #edf3ee; border-radius: 13px; padding: 3px; gap: 0; }
+.ls-toggle button { border-color: transparent; background: transparent; }
+.ls-toggle button[aria-pressed=true] { background: white; box-shadow: 0 1px 5px #163c241c; }
+.lab-studio aside, .ls-editor { padding: 18px; border-right: 1px solid var(--edge); }
+.ls-settings, .ls-editor { display: grid; align-content: start; gap: 14px; }
+.ls-settings select, .ls-editor input[type=range] { width: 100%; margin-top: 5px; display: block; }
+.lab-studio label { font-size: 12px; font-weight: 600; color: #56665c; min-width: 0; }
+.ls-editor { grid-area: 3/1; border-top: 1px solid var(--edge); overflow-y: auto; }
+.ls-editor .ls-pick { background: var(--leaf); color: white; min-height: 41px; }
+.ls-editor .ls-pick[aria-pressed=true] { background: #8f4615; }
+.ls-editor p { font-size: 12px; color: #596e60; line-height: 1.55; }
+.ls-editor output { float: right; font-variant-numeric: tabular-nums; }
+.ls-editor input { cursor: pointer; accent-color: var(--leaf); }
+.ls-colors input { width: 32px; height: 32px; background: white; }
+.ls-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 650; }
+.ls-undo button { flex: 1; padding-inline: 5px; font-size: 12px; }
+.ls-stage {
+  grid-area: 2 / 2 / 4 / 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 24px;
+  padding: 14px;
+  min-height: 410px;
+  background: radial-gradient(#d5ded8 .85px, transparent .9px) 0 0 / 16px 16px, #f3f6f3;
+}
+.ls-phone { display: grid; flex: none; justify-items: center; gap: 12px; }
+.ls-variant { width: 0; min-width: 100%; justify-content: center; font-size: 13px; }
+.ls-variant select { max-width: 215px; text-overflow: ellipsis; }
+.ls-frame {
+  border: 6px solid #202723;
+  border-radius: 35px;
+  overflow: hidden;
+  background: white;
+  box-shadow: 0 16px 30px -15px #223a2859;
+}
+.ls-frame iframe { border: 0; max-width: none; }
+@media (max-width: 850px) {
+  .lab-studio { grid-template: repeat(4, max-content) / minmax(0, 1fr); align-content: start; }
+  .ls-settings { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ls-settings label { flex: 1 1 110px; }
+  .lab-studio aside, .lab-studio header { padding: 10px 12px; }
+  .ls-stage { grid-area: 3/1; height: max(580px, calc(100dvh - 220px)); }
+  .ls-editor { grid-area: 4/1; overflow: visible; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
+  .ls-editor p, .ls-undo, .ls-editor .ls-name, .ls-editor .ls-colors { grid-column: span 2; }
+  .ls-editor .ls-pick, .ls-editor .ls-copy { grid-column: span 2; }
+}
+@media (max-width: 565px) {
+  .ls-toggle { order: 3; width: 100%; }
+  .ls-toggle button { flex: 1; }
+  .ls-stage { flex-direction: column; align-items: center; justify-content: start; height: auto; min-height: max-content; }
+  .ls-phone { width: 100%; }
+  .lab-studio button, .lab-studio select { min-height: 44px; }
+}

@@ -20,6 +20,8 @@ const VISIBLE_NAV_PREFIXES = [
 ];
 
 export const shouldShowNav = (pathname: string): boolean => {
+  // Die Pro-Seite hat einen eigenen Zurück-Button und braucht Platz für die Abo-Hinweise.
+  if (pathname === '/tabs/subscribe') return false;
   return VISIBLE_NAV_PREFIXES.some(prefix => pathname.startsWith(prefix));
 };
 

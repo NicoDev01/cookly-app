@@ -3,6 +3,10 @@
 
 ## [Unreleased]
 
+### Cookly Pro
+- Die Upgrade-Seite zeigt Monats- und Jahresabo nebeneinander. Nach Freigabe der gemeinsamen Importe erscheint dort auch das verbleibende Guthaben.
+- Das Power-up bestätigt jetzt auch Webkäufe, sobald der Pro-Status im Konto angekommen ist.
+
 ### Gemeinsame Rezeptimporte
 - Nach der [Freigabe](docs/IMPORT_ROLLOUT.md) teilen sich Links und Fotos ein Guthaben. Neue Konten starten mit 30 Importen. Bestehende Konten behalten ihre verbleibenden Importe, Scans und Boni.
 - Ein gespeichertes Rezept zählt einmal, auch bei mehreren Seiten. Manuelle Rezepte und normale Bild-Uploads bleiben kostenlos.

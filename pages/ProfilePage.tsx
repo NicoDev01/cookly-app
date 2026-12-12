@@ -11,6 +11,7 @@ import { getUserErrorMessage } from '../utils/userErrors';
 import { clearLogs, logger } from '../utils/logger';
 import { createUuid } from '../utils/uuid';
 import { useQueryCache } from '../contexts/QueryCacheContext';
+import ProUnlocked from '../components/subscribe/ProUnlocked';
 import ProfileView from '../components/profile/ProfileView';
 import { createBillingClient } from '../services/billing';
 import { resetAnalyticsIdentity } from "../services/analytics";
@@ -25,7 +26,7 @@ export const ProfilePage: React.FC = () => {
   const { clearCache } = useQueryCache();
 
   const currentUser = useQuery(api.users.getCurrentUser);
-  const isPro = !!currentUser && currentUser.subscription !== 'free';
+  const isPro = (currentUser?.subscription ?? 'free') !== 'free';
   // Wo das Abo läuft, braucht nur „Abo verwalten“ im Store; Free-Nutzer abonnieren das nicht.
   const billingSummary = useQuery(api.billing.getSummary, isPro ? {} : 'skip');
   const cancelSubscription = useAction(api.stripe.cancelSubscription);
@@ -48,13 +49,14 @@ export const ProfilePage: React.FC = () => {
     void ensureBillingUserId();
   }, [currentUser, isPro, ensureBillingUserId]);
 
-  // Rückkehr aus dem Stripe-Checkout: bestätigen, auch wenn der Webhook Pro erst Sekunden später setzt.
+  // Der Stripe-Rücksprung allein bestätigt keinen Kauf. Auf die Abo-Aktualisierung warten.
   const { search } = useLocation();
+  const fromCheckout = new URLSearchParams(search).get('success') === 'true';
   useEffect(() => {
-    if (new URLSearchParams(search).get('success') !== 'true') return;
-    showToast('Danke! Pro wird gerade freigeschaltet.', 'success');
-    navigate('/tabs/profile', { replace: true });
-  }, [search, showToast, navigate]);
+    if (!fromCheckout || isPro || !currentUser?._id) return;
+    const timer = window.setTimeout(() => showToast('Danke! Pro wird gerade freigeschaltet.', 'success'), 1500);
+    return () => window.clearTimeout(timer);
+  }, [fromCheckout, isPro, currentUser?._id, showToast]);
 
   const endMs = billingSummary?.renewal?.periodEnd ?? currentUser?.usageStats?.subscriptionEndDate;
   const subscriptionEndDate = endMs ? new Date(endMs) : null;
@@ -146,21 +148,26 @@ export const ProfilePage: React.FC = () => {
   };
 
   return (
-    <ProfileView
-      user={currentUser}
-      onUpgrade={() => navigate('/tabs/subscribe')}
-      onManageSubscription={() => void handleManageSubscription()}
-      canCancelHere={!Capacitor.isNativePlatform()}
-      renewal={billingSummary?.renewal}
-      storeSubscription={!!billingSummary?.providers.some((provider) => provider === 'app_store' || provider === 'google_play')}
-      onCancelSubscription={handleCancelSubscription}
-      onSignOut={() => void handleSignOut()}
-      onDeleteDialogOpen={() => {
-        deletionRequestIdRef.current = null;
-      }}
-      onDeleteAccount={handleDeleteAccount}
-      onToggleNotifications={handleNotificationToggle}
-    />
+    <>
+      {fromCheckout && isPro && (
+        <ProUnlocked synced onContinue={() => navigate('/tabs/profile', { replace: true })} />
+      )}
+      <ProfileView
+        user={currentUser}
+        onUpgrade={() => navigate('/tabs/subscribe')}
+        onManageSubscription={() => void handleManageSubscription()}
+        canCancelHere={!Capacitor.isNativePlatform()}
+        renewal={billingSummary?.renewal}
+        storeSubscription={!!billingSummary?.providers.some((provider) => provider === 'app_store' || provider === 'google_play')}
+        onCancelSubscription={handleCancelSubscription}
+        onSignOut={() => void handleSignOut()}
+        onDeleteDialogOpen={() => {
+          deletionRequestIdRef.current = null;
+        }}
+        onDeleteAccount={handleDeleteAccount}
+        onToggleNotifications={handleNotificationToggle}
+      />
+    </>
   );
 };
 
