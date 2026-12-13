@@ -4,7 +4,7 @@
 ## [Unreleased]
 
 ### Navigation und Profil
-- Die neue hellgraue Menüleiste kommt ohne Text aus, ist flacher und zeigt den aktiven Tab mit einer beweglichen, mintgrün umrandeten Blase.
+- Die neue hellgraue Menüleiste kommt ohne Text aus, ist so breit wie die Karten und zeigt den aktiven Tab mit einer beweglichen, mintgrün umrandeten Blase.
 - Beim Scrollen bis zum Ende bleibt die Versionsnummer vollständig über der Menüleiste sichtbar.
 
 ### Cookly Pro

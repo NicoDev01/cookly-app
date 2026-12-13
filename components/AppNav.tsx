@@ -74,7 +74,7 @@ export function AppNavBar({ pathname, showFab, onAddRecipe, linkTo = path => pat
   return (
     <div className="app-nav">
       {showFab && (
-        <div className="absolute right-4 bottom-[calc(100%+8px)]">
+        <div className="absolute right-6 bottom-[calc(100%+8px)]">
           <button
             aria-label="Rezept hinzufügen"
             onPointerEnter={() => { void prefetchAddRecipeModal(); }}

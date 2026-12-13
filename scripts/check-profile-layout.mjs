@@ -12,8 +12,7 @@ try {
   await server.listen();
   const page = await browser.newPage({ ...device, viewport: device.screen, reducedMotion: 'reduce' });
   const lab = server.resolvedUrls.local[0] + '#/lab/';
-  await page.goto(lab + 'menu/v1');
-  await page.waitForURL(lab + 'menu/v0');
+  await page.goto(lab + 'menu/v0');
   const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
   const plusButton = page.getByRole('button', { name: 'Rezept hinzufügen', exact: true });
   for (const label of ['Kategorien', 'Favoriten', 'Woche', 'Einkauf', 'Profil']) {

@@ -73,7 +73,7 @@ export const LAB_SCREENS: LabScreenDef[] = [
     title: 'Menü',
     background: 'bg-background-light dark:bg-background-dark',
     variants: [
-      { id: 'v0', title: 'Standard', note: 'Hellgraue Glasleiste ohne Text, mit mintgrünem Blasenrand und animierten Icons.', Component: ShoppingV0 },
+      { id: 'v0', title: 'Standard', note: 'Hellgraue Glasleiste ohne Text in Kartenbreite, mit mintgrünem Blasenrand und animierten Icons.', Component: ShoppingV0 },
     ],
   },
   {
