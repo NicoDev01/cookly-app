@@ -8,9 +8,9 @@ const RATE_LIMIT = {
   WINDOW_MS: 60 * 1000,
 } as const;
 
-export type RateLimitBucket = "website" | "instagram" | "facebook" | "tiktok" | "photo" | "upload" | "ai_image" | "analytics";
+export type RateLimitBucket = "website" | "instagram" | "facebook" | "tiktok" | "photo" | "upload" | "ai_image" | "analytics" | "feedback";
 // Analytics-Events kommen in Schüben (z. B. Einkaufsliste abhaken), daher höheres Limit.
-const BUCKET_LIMITS: Partial<Record<RateLimitBucket, number>> = { analytics: 60 };
+const BUCKET_LIMITS: Partial<Record<RateLimitBucket, number>> = { analytics: 60, feedback: 3 };
 export type ProviderBudget = "apify" | "jina" | "gemini" | "pollinations";
 
 export async function consumeRateLimit(ctx: MutationCtx, userId: Id<"users">, bucket: RateLimitBucket) {

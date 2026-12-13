@@ -106,7 +106,7 @@ export const LAB_SCREENS: LabScreenDef[] = [
     background: 'bg-muted',
     states: QUOTA_STATES,
     variants: [
-      { id: 'v0', title: 'Standard', note: 'Profil mit gemeinsamem Importkontingent.', Component: ProfileV0 },
+      { id: 'v0', title: 'Standard', note: 'Begrüßung, Importkontingent, „Mein Account“ und „Feedback und Hilfe“.', Component: ProfileV0 },
     ],
   },
   {

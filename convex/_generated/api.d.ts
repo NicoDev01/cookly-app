@@ -49,6 +49,7 @@ import type * as lib_resend from "../lib/resend.js";
 import type * as lib_shareImport from "../lib/shareImport.js";
 import type * as lib_socialUrls from "../lib/socialUrls.js";
 import type * as lib_tiktokContent from "../lib/tiktokContent.js";
+import type * as lib_userInput from "../lib/userInput.js";
 import type * as limitsModel from "../limitsModel.js";
 import type * as marketing from "../marketing.js";
 import type * as migrateUserStats from "../migrateUserStats.js";
@@ -125,6 +126,7 @@ declare const fullApi: ApiFromModules<{
   "lib/shareImport": typeof lib_shareImport;
   "lib/socialUrls": typeof lib_socialUrls;
   "lib/tiktokContent": typeof lib_tiktokContent;
+  "lib/userInput": typeof lib_userInput;
   limitsModel: typeof limitsModel;
   marketing: typeof marketing;
   migrateUserStats: typeof migrateUserStats;

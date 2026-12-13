@@ -88,6 +88,16 @@ export function bonusGrantedEmail(name: string, feature: LimitFeature | "both", 
   };
 }
 
+/** Nachricht aus „Feedback und Hilfe“ an unser eigenes Postfach. */
+export function feedbackEmail(feedback: { userId: string; message: string; email: string; client: string }): EmailContent {
+  const footer = `Von ${feedback.email} · Konto ${feedback.userId} · ${feedback.client}`;
+  return {
+    subject: `Feedback von ${feedback.email}`,
+    html: layout([escapeHtml(feedback.message).replace(/\n/g, "<br>")], escapeHtml(footer)),
+    text: [feedback.message, "", footer].join("\n"),
+  };
+}
+
 export function passwordResetEmail(code: string): EmailContent {
   const footer = "Du hast keinen neuen Code angefordert? Dann ignoriere diese Mail, dein Passwort bleibt unverändert.";
   return {

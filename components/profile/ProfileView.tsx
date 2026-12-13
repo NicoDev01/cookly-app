@@ -12,13 +12,14 @@ import ExternalLink from '../ExternalLink';
 import { ONB_IMG } from '../onboarding/onboardingData';
 import { LiquidMetalBorder } from '../ui/liquid-metal-border';
 import { PEARL_BORDER } from '../ui/pearlBorder';
-
-const SUPPORT_MAIL = 'hallo@cookly-app.com';
+import AccountSheet from './AccountSheet';
+import FeedbackSheet from './FeedbackSheet';
 
 /** Die Felder aus users.getCurrentUser, die das Profil braucht. */
 export type ProfileUser = {
   _id: string;
   name?: string;
+  email?: string;
   subscription?: 'free' | 'pro_monthly' | 'pro_yearly';
   subscriptionStatus?: 'active' | 'canceled' | 'past_due';
   notificationsEnabled?: boolean;
@@ -55,6 +56,14 @@ type Props = {
   /** `true`, wenn gelöscht; Fehler meldet die Seite selbst. */
   onDeleteAccount: () => Promise<boolean>;
   onToggleNotifications: () => Promise<void>;
+  /** Store dieser App-Installation; fehlt im Web. */
+  store?: 'App Store' | 'Play Store';
+  /** `true`, wenn Pro danach aktiv ist. Fehler meldet die Seite selbst und wirft. */
+  onRestore: () => Promise<boolean>;
+  /** `true`, wenn gespeichert; Fehler meldet die Seite selbst. */
+  onRename: (name: string) => Promise<boolean>;
+  /** `true`, wenn angekommen; Fehler meldet die Seite selbst. */
+  onSendFeedback: (message: string, email: string, requestId: string) => Promise<boolean>;
 };
 
 const cardClass = 'block w-full bg-card-light dark:bg-card-dark rounded-xl shadow-neo-light-convex p-4 text-left';
@@ -81,7 +90,12 @@ const ProfileView: React.FC<Props> = ({
   onDeleteDialogOpen,
   onDeleteAccount,
   onToggleNotifications,
+  store,
+  onRestore,
+  onRename,
+  onSendFeedback,
 }) => {
+  const [sheet, setSheet] = useState<'account' | 'feedback' | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
@@ -120,11 +134,6 @@ const ProfileView: React.FC<Props> = ({
   // Übergangsansicht bis zur serverseitigen Freigabe und für offline gespeicherte alte Konten.
   const linkUsage = { current: user.usageStats?.linkImports ?? 0, limit: effectiveLimit(FREE_LIMITS.LINK_IMPORTS, user.bonusLimits, 'link_imports') };
   const scanUsage = { current: user.usageStats?.photoScans ?? 0, limit: effectiveLimit(FREE_LIMITS.PHOTO_SCANS, user.bonusLimits, 'photo_scans') };
-  // Konto-ID, Version und Plattform vorausgefüllt, damit Support-Mails sofort zuzuordnen sind.
-  const supportHref = `mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`Cookly ${APP_VERSION}`)}&body=${encodeURIComponent(
-    `\n\n---\nKonto-ID: ${user._id}\nVersion: ${APP_VERSION} (${Capacitor.getPlatform()})`,
-  )}`;
-
   const handleCancel = async () => {
     setIsCancelling(true);
     try {
@@ -162,10 +171,10 @@ const ProfileView: React.FC<Props> = ({
       <div className="container mx-auto px-4 py-6 max-w-xl">
         <div className="flex flex-col items-center mb-10 animate-in fade-in">
           <img src={ONB_IMG.hello} alt="" className="h-24 w-auto mb-4" />
-          {firstName && <p className="mb-1 text-xl font-semibold text-text-secondary-light dark:text-text-secondary-dark">Hallo {firstName}</p>}
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-center">
-            Dein Status: <span className="text-primary italic">{isPro ? 'Pro' : 'Free'}</span>
-          </h1>
+          <h1 className="max-w-full break-words text-center text-4xl font-bold tracking-tight md:text-5xl">{firstName ? `Hallo ${firstName}` : 'Hallo!'}</h1>
+          <p className="mt-2 text-lg font-medium text-text-secondary-light dark:text-text-secondary-dark">
+            Dein Status: <span className="font-bold italic text-primary">{isPro ? 'Pro' : 'Free'}</span>
+          </p>
         </div>
 
         <div className="space-y-10 animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-backwards">
@@ -190,25 +199,13 @@ const ProfileView: React.FC<Props> = ({
                   )}
                 </div>
 
-                <div className="pt-4 flex flex-col items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={onManageSubscription}
-                    className={cn(softButton, paymentFailed ? 'text-destructive' : 'text-text-primary-light dark:text-text-primary-dark hover:text-primary')}
-                  >
-                    <span className="material-symbols-outlined">{paymentFailed ? 'payments' : 'settings'}</span>
-                    {paymentFailed ? 'Zahlungsart aktualisieren' : isMarkedForCancel ? 'Abo wieder aktivieren' : 'Abo verwalten'}
+                {/* Verwalten und Kündigen liegen unter „Mein Account“, nur die offene Zahlung bleibt direkt erreichbar. */}
+                {paymentFailed && (
+                  <button type="button" onClick={onManageSubscription} className={cn(softButton, 'mx-auto text-destructive')}>
+                    <span className="material-symbols-outlined">payments</span>
+                    Zahlungsart aktualisieren
                   </button>
-                  {canCancelHere && !isMarkedForCancel && !paymentFailed && (
-                    <button
-                      type="button"
-                      onClick={() => setShowCancelModal(true)}
-                      className="text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark active:text-destructive transition-colors uppercase tracking-widest py-2"
-                    >
-                      Abo kündigen
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
             ) : (
               <div className="space-y-4">
@@ -249,22 +246,11 @@ const ProfileView: React.FC<Props> = ({
           </div>
 
           <div className="flex flex-col items-center gap-3 max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-2 duration-300 delay-100 fill-mode-backwards">
-            <button type="button" onClick={onSignOut} className={cn(softButton, 'w-64 text-text-primary-light dark:text-text-primary-dark hover:text-primary')}>
-              <span className="material-symbols-outlined">logout</span>
-              Abmelden
+            <button type="button" onClick={() => setSheet('account')} className={cn(softButton, 'w-64 text-text-primary-light dark:text-text-primary-dark hover:text-primary')}>
+              Mein Account
             </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onDeleteDialogOpen();
-                setDeleteConfirmText('');
-                setShowDeleteModal(true);
-              }}
-              className={cn(softButton, 'w-64 text-destructive hover:text-destructive/80')}
-            >
-              <span className="material-symbols-outlined">delete_forever</span>
-              Konto löschen
+            <button type="button" onClick={() => setSheet('feedback')} className={cn(softButton, 'w-64 text-text-primary-light dark:text-text-primary-dark hover:text-primary')}>
+              Feedback und Hilfe
             </button>
 
             {/* Nur Icon und Schalter: Die Glocke erklärt sich selbst. */}
@@ -287,11 +273,7 @@ const ProfileView: React.FC<Props> = ({
           </div>
 
           <div className="pt-8 text-center animate-in fade-in slide-in-from-bottom-2 duration-300 delay-150 fill-mode-backwards">
-            {/* mailto: nicht über ExternalLink, das öffnet nativ den In-App-Browser. */}
-            <a href={supportHref} className="text-xs font-bold text-primary active:underline underline-offset-4">
-              Support kontaktieren
-            </a>
-            <p className="mt-3 text-xs text-text-secondary-light dark:text-text-secondary-dark">
+            <p className="text-xs text-text-secondary-light dark:text-text-secondary-dark">
               <ExternalLink href={LEGAL_LINKS.privacy} className="active:underline">Datenschutz</ExternalLink>
               <span aria-hidden="true"> · </span>
               <ExternalLink href={LEGAL_LINKS.terms} className="active:underline">Nutzungsbedingungen</ExternalLink>
@@ -304,6 +286,26 @@ const ProfileView: React.FC<Props> = ({
           </div>
         </div>
       </div>
+
+      {sheet === 'account' && (
+        <AccountSheet
+          name={user.name}
+          onRename={onRename}
+          onClose={() => setSheet(null)}
+          isPro={isPro}
+          store={store}
+          onRestore={onRestore}
+          onManage={onManageSubscription}
+          onCancel={isPro && canCancelHere && !isMarkedForCancel && !paymentFailed ? () => setShowCancelModal(true) : undefined}
+          onSignOut={onSignOut}
+          onDelete={() => {
+            onDeleteDialogOpen();
+            setDeleteConfirmText('');
+            setShowDeleteModal(true);
+          }}
+        />
+      )}
+      {sheet === 'feedback' && <FeedbackSheet email={user.email} onSend={onSendFeedback} onClose={() => setSheet(null)} />}
 
       {showCancelModal && createPortal(
         <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/60 backdrop-blur-sm scrim-in">

@@ -4,8 +4,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, type ActionCtx, type MutationCtx } from "./_generated/server";
 import { enqueueIntegration } from "./integrations";
-import { bonusGrantedEmail, greetingName, limitReachedEmail, welcomeEmail, type LimitFeature } from "./lib/emailTemplates";
-import { sendResendEmail } from "./lib/resend";
+import { bonusGrantedEmail, feedbackEmail, greetingName, limitReachedEmail, welcomeEmail, type LimitFeature } from "./lib/emailTemplates";
+import { COOKLY_REPLY_TO, sendResendEmail } from "./lib/resend";
 import { quotaFor, type GrantFeature } from "./limitsModel";
 
 /**
@@ -15,11 +15,13 @@ import { quotaFor, type GrantFeature } from "./limitsModel";
  * auch eine Wiederholung nach verlorener Antwort keine zweite Mail erzeugt.
  * Der Job speichert nur die userId; Adresse und Name werden erst beim Versand gelesen,
  * so landet keine Mailadresse dauerhaft in integrationJobs und gelöschte Konten bekommen nichts.
+ * Ausnahme Feedback: Nachricht und Adresse stehen bis zum Versand im Job, danach leert ihn integrations.finish.
  */
 type EmailPayload =
   | { userId: Id<"users">; template: "welcome" }
   | { userId: Id<"users">; template: "limit_reached"; feature: LimitFeature; limit: number }
-  | { userId: Id<"users">; template: "bonus_granted"; feature: GrantFeature; amount: number };
+  | { userId: Id<"users">; template: "bonus_granted"; feature: GrantFeature; amount: number }
+  | { userId: Id<"users">; template: "feedback"; message: string; email: string; client: string };
 
 async function queueUserEmail(ctx: MutationCtx, dedupeKey: string, payload: EmailPayload) {
   await enqueueIntegration(ctx, "resend", payload.template, dedupeKey, payload);
@@ -28,6 +30,12 @@ async function queueUserEmail(ctx: MutationCtx, dedupeKey: string, payload: Emai
 
 export async function queueWelcomeEmail(ctx: MutationCtx, userId: Id<"users">) {
   await queueUserEmail(ctx, `welcome:${userId}`, { userId, template: "welcome" });
+}
+
+export async function queueFeedbackEmail(
+  ctx: MutationCtx, userId: Id<"users">, requestId: string, feedback: { message: string; email: string; client: string },
+) {
+  await queueUserEmail(ctx, `feedback:${userId}:${requestId}`, { userId, template: "feedback", ...feedback });
 }
 
 /**
@@ -115,6 +123,10 @@ export const recipient = internalQuery({
 
 /** Wird von integrations.processJobs für Provider "resend" aufgerufen. */
 export async function deliverUserEmail(ctx: ActionCtx, dedupeKey: string, payload: EmailPayload) {
+  if (payload.template === "feedback") {
+    await sendResendEmail({ to: [COOKLY_REPLY_TO], replyTo: payload.email, idempotencyKey: dedupeKey, ...feedbackEmail(payload) });
+    return;
+  }
   const to = await ctx.runQuery(internal.email.recipient, { userId: payload.userId });
   if (!to) return; // Konto gelöscht oder ohne Adresse: nichts zu tun.
   // Keine veraltete Limit-Mail nach Umstellung, Upgrade oder Bonus.

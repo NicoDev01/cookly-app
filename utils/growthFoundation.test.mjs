@@ -72,9 +72,9 @@ test("profile notification preference controls local and server notifications", 
     source("convex/marketing.ts"),
   ]);
 
-  const deleteIndex = profileView.indexOf("Konto löschen");
+  const feedbackIndex = profileView.search(/^\s+Feedback und Hilfe\r?$/m);
   const switchIndex = profileView.indexOf('role="switch"');
-  assert.ok(deleteIndex >= 0 && deleteIndex < switchIndex);
+  assert.ok(feedbackIndex >= 0 && feedbackIndex < switchIndex);
   assert.ok(switchIndex < profileView.indexOf("Datenschutz</ExternalLink>"));
   assert.match(profile, /updateNotificationPreference/);
   assert.match(shareTarget, /user\?\.notificationsEnabled/);

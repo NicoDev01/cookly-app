@@ -7,7 +7,9 @@ import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { hasProAccess, setProviderStatus, upsertEntitlement } from "./billing";
 import { internal } from "./_generated/api";
-import { queueWelcomeEmail } from "./email";
+import { queueFeedbackEmail, queueWelcomeEmail } from "./email";
+import { cleanFeedback, cleanUserName } from "./lib/userInput";
+import { consumeRateLimit } from "./rateLimiter";
 
 // ============================================================
 // HELPER
@@ -263,6 +265,37 @@ export const updateOnboarding = mutation({
       notificationsEnabled: args.notificationsEnabled ?? user.notificationsEnabled,
       updatedAt: Date.now(),
     });
+  },
+});
+
+export const updateName = mutation({
+  args: { name: v.string() },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUserFromCtx(ctx);
+    if (!user) throw new Error("NOT_AUTHENTICATED");
+    const name = cleanUserName(args.name);
+    if (!name) throw new Error("INVALID_NAME");
+    await ctx.db.patch(user._id, { name, customName: name, updatedAt: Date.now() });
+  },
+});
+
+/** „Feedback und Hilfe“ im Profil: geht als Mail an uns, Antworten gehen an die angegebene Adresse. */
+export const sendFeedback = mutation({
+  args: {
+    /** Pro Nachricht einmal erzeugt, damit ein zweiter Versuch keine zweite Mail auslöst. */
+    requestId: v.string(),
+    message: v.string(),
+    email: v.string(),
+    /** App-Version und Plattform für Rückfragen. */
+    client: v.string(),
+  },
+  handler: async (ctx, { requestId, ...input }) => {
+    const user = await getCurrentUserFromCtx(ctx);
+    if (!user) throw new Error("NOT_AUTHENTICATED");
+    const feedback = cleanFeedback(input);
+    if (!feedback || requestId.length > 64) throw new Error("INVALID_FEEDBACK");
+    if (!(await consumeRateLimit(ctx, user._id, "feedback")).allowed) throw new Error("RATE_LIMIT_EXCEEDED");
+    await queueFeedbackEmail(ctx, user._id, requestId, feedback);
   },
 });
 

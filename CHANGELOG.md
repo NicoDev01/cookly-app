@@ -3,8 +3,15 @@
 
 ## [Unreleased]
 
+
+## [1.6.0] - 13.12.2026 (Build 55, TestFlight)
+
 ### Navigation und Profil
 - Die neue hellgraue Menüleiste kommt ohne Text aus, ist so breit wie die Karten und zeigt den aktiven Tab mit einer beweglichen, mintgrün umrandeten Blase.
+- Das Profil begrüßt dich mit Namen und kommt mit zwei Menüpunkten aus: „Mein Account“ und „Feedback und Hilfe“.
+- **Mein Account:** Nutzername ändern, Abo verwalten, Kauf wiederherstellen, Abmelden und Konto löschen. Der selbst gewählte Name bleibt auch nach einem neuen Google-Login.
+- **Feedback und Hilfe:** Nachricht direkt aus der App statt über das Mailprogramm.
+- Hinweise und Fehlermeldungen sind wieder sichtbar: Sie lagen seit November unter dem Bildschirmrand. Sie erscheinen jetzt auch über geöffneten Fenstern.
 - Beim Scrollen bis zum Ende bleibt die Versionsnummer vollständig über der Menüleiste sichtbar.
 
 ### Cookly Pro

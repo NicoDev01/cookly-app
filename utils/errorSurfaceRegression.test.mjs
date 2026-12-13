@@ -83,3 +83,10 @@ test('expected auth failures and local notification failures do not create Sentr
     assert.doesNotMatch(source, /logger\.error\('Auth', '(Password sign-in|Sign-up|Email verification|Send reset code|Reset password|Google OAuth)/);
   }
 });
+
+test('Tailwind generates the classes of the global toast', () => {
+  // Ohne contexts/ in `content` fehlte `bottom-24`: Der Toast lag unsichtbar unter dem Bildschirmrand.
+  const config = readFileSync('tailwind.config.js', 'utf8');
+  assert.match(readFileSync('contexts/NotificationContext.tsx', 'utf8'), /className="fixed bottom-24 [^"]*z-\[120\]/);
+  assert.match(config, /"\.\/contexts\/\*\*\/\*\.\{js,ts,jsx,tsx\}"/);
+});

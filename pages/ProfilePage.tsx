@@ -10,6 +10,8 @@ import { useNotification } from '../contexts/NotificationContext';
 import { getUserErrorMessage } from '../utils/userErrors';
 import { clearLogs, logger } from '../utils/logger';
 import { createUuid } from '../utils/uuid';
+import { APP_VERSION } from '../utils/appInfo';
+import { isOffline, OFFLINE_MESSAGE } from '../hooks/useOfflineWrites';
 import { useQueryCache } from '../contexts/QueryCacheContext';
 import ProUnlocked from '../components/subscribe/ProUnlocked';
 import ProfileView from '../components/profile/ProfileView';
@@ -35,6 +37,9 @@ export const ProfilePage: React.FC = () => {
   const ensureBillingUserId = useMutation(api.users.ensureBillingUserId);
   const requestAccountDeletion = useAction(api.accountDeletion.requestDeletion);
   const updateNotificationPreference = useMutation(api.users.updateNotificationPreference);
+  const updateName = useMutation(api.users.updateName);
+  const sendFeedback = useMutation(api.users.sendFeedback);
+  const syncStore = useAction(api.revenuecat.syncMyStoreSubscription);
   const revokeShareTokenMutation = useMutation(api.shareTokens.revoke);
   const deletionRequestIdRef = useRef<string | null>(null);
 
@@ -43,11 +48,11 @@ export const ProfilePage: React.FC = () => {
     portal: createPortal,
   }), [currentUser?.billingUserId, createCheckout, createPortal]);
 
-  // Store-Abo verwalten braucht die Billing-ID (wie auf der Upgrade-Seite).
+  // Store-Abo verwalten und Kauf wiederherstellen brauchen die Billing-ID (wie auf der Upgrade-Seite).
   useEffect(() => {
-    if (!Capacitor.isNativePlatform() || !isPro || !currentUser || currentUser.billingUserId) return;
+    if (!Capacitor.isNativePlatform() || !currentUser || currentUser.billingUserId) return;
     void ensureBillingUserId();
-  }, [currentUser, isPro, ensureBillingUserId]);
+  }, [currentUser, ensureBillingUserId]);
 
   // Der Stripe-Rücksprung allein bestätigt keinen Kauf. Auf die Abo-Aktualisierung warten.
   const { search } = useLocation();
@@ -76,12 +81,16 @@ export const ProfilePage: React.FC = () => {
       showToast('In-App-Kauf ist in dieser App-Version noch nicht verfügbar.');
       return;
     }
-    if (billing.provider === 'store' && !billingSummary?.providers.some((provider: string) => provider === 'google_play' || provider === 'app_store')) {
+    if (billing.provider === 'store' && isPro && !billingSummary?.providers.some((provider: string) => provider === 'google_play' || provider === 'app_store')) {
       showToast('Dieses Abo wurde im Web abgeschlossen und kann dort verwaltet werden.');
       return;
     }
     managingRef.current = true;
     try {
+      if (billing.provider === 'store' && !isPro) {
+        await billing.openStoreSubscriptions();
+        return;
+      }
       const redirectUrl = await billing.manage();
       if (redirectUrl) window.location.href = redirectUrl;
     } catch (error: unknown) {
@@ -89,6 +98,39 @@ export const ProfilePage: React.FC = () => {
       showToast(getUserErrorMessage(error, 'billing'), 'error');
     } finally {
       managingRef.current = false;
+    }
+  };
+
+  const handleRestore = async () => {
+    if (!billing.canRestore) {
+      showToast('In-App-Kauf ist in dieser App-Version noch nicht verfügbar.');
+      throw new Error('NATIVE_BILLING_NOT_CONFIGURED');
+    }
+    try {
+      if (!await billing.restore()) return false;
+      // Server sofort abgleichen, damit Pro gleich sichtbar ist; sonst zieht der Webhook nach.
+      await syncStore().catch((error: unknown) => logger.warn('Billing', 'Sync after restore failed', error));
+      return true;
+    } catch (error: unknown) {
+      logger.error('Billing', 'Restore failed', error);
+      showToast(getUserErrorMessage(error, 'billing'), 'error');
+      throw error;
+    }
+  };
+
+  // Offline würde Convex still warten und später senden: lieber gleich Bescheid geben.
+  const sendOnline = async (send: () => Promise<unknown>, scope: string) => {
+    if (isOffline()) {
+      showToast(OFFLINE_MESSAGE, 'info');
+      return false;
+    }
+    try {
+      await send();
+      return true;
+    } catch (error: unknown) {
+      logger.error('Profile', `${scope} failed`, error);
+      showToast(getUserErrorMessage(error, 'generic'), 'error');
+      return false;
     }
   };
 
@@ -166,6 +208,11 @@ export const ProfilePage: React.FC = () => {
         }}
         onDeleteAccount={handleDeleteAccount}
         onToggleNotifications={handleNotificationToggle}
+        store={{ ios: 'App Store' as const, android: 'Play Store' as const }[Capacitor.getPlatform()]}
+        onRestore={handleRestore}
+        onRename={(name) => sendOnline(() => updateName({ name }), 'Rename')}
+        onSendFeedback={(message, email, requestId) =>
+          sendOnline(() => sendFeedback({ requestId, message, email, client: `${APP_VERSION} (${Capacitor.getPlatform()})` }), 'Feedback')}
       />
     </>
   );

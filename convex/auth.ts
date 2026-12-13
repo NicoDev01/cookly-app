@@ -11,6 +11,12 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [Password({ reset: ResendOTPPasswordReset }), Google, Apple],
   callbacks: {
     async afterUserCreatedOrUpdated(ctx, { userId, existingUserId, provider, profile }) {
+      // Convex Auth hat gerade die Profildaten des Anbieters übernommen: selbst gewählten Namen behalten.
+      if (existingUserId !== null) {
+        const db = ctx.db as MutationCtx["db"];
+        const user = await db.get(existingUserId);
+        if (user?.customName && user.name !== user.customName) await db.patch(user._id, { name: user.customName });
+      }
       // Verhindert ein zweites Konto per Passwort-Registrierung, wenn die E-Mail
       // bereits über Google, Apple oder Passwort existiert (rollt die Mutation atomar zurück).
       if (provider.id !== "password" || existingUserId !== null || typeof profile.email !== "string") {

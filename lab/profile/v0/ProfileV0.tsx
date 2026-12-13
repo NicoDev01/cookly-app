@@ -12,7 +12,10 @@ export default function ProfileV0() {
   const { showToast } = useNotification();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const sample = new URLSearchParams(search).get("quota");
+  const params = new URLSearchParams(search);
+  const sample = params.get("quota");
+  // Wie beim Plus-Button: ?os=android, dazu ?os=web für das Stripe-Abo.
+  const os = params.get('os') ?? 'ios';
   const [user, setUser] = useState(() => labUser(plan));
   useEffect(() => setUser(labUser(plan)), [plan]);
 
@@ -23,8 +26,9 @@ export default function ProfileV0() {
       user={{ ...user, usageStats, importQuota }}
       onUpgrade={() => navigate({ pathname: pathname.replace('/profile/', '/subscribe/'), search })}
       onManageSubscription={() => showToast('Labor: Hier öffnet sich das Stripe-Kundenportal bzw. die Store-Abos.')}
-      canCancelHere
-      storeSubscription
+      store={os === 'web' ? undefined : os === 'android' ? 'Play Store' : 'App Store'}
+      canCancelHere={os === 'web'}
+      storeSubscription={os !== 'web'}
       onCancelSubscription={async () => {
         await wait(600);
         setUser((u) => ({ ...u, usageStats: { ...u.usageStats, resetOnDowngrade: true } }));
@@ -41,6 +45,19 @@ export default function ProfileV0() {
       onToggleNotifications={async () => {
         await wait(300);
         setUser((u) => ({ ...u, notificationsEnabled: !u.notificationsEnabled }));
+      }}
+      onRestore={async () => {
+        await wait(900);
+        return plan !== 'free';
+      }}
+      onRename={async (name) => {
+        await wait(600);
+        setUser((u) => ({ ...u, name }));
+        return true;
+      }}
+      onSendFeedback={async () => {
+        await wait(800);
+        return true;
       }}
     />
   );

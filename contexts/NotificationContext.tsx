@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Info } from 'lucide-react';
 import { logger } from '../utils/logger';
 import { createToastState, hiddenToastState, type ToastState, type ToastTone } from '../utils/toastState';
 
@@ -49,16 +50,19 @@ const GlobalImportToast: React.FC<{
     error: 'bg-red-500 text-white shadow-red-500/30',
     info: 'bg-primary text-white shadow-primary/30',
   }[tone];
-  const icon = tone === 'success' ? 'check_circle' : tone === 'error' ? 'error' : 'info';
+  const icon = tone === 'error' ? 'error' : 'check_circle';
 
   return (
     <div 
-      className="fixed bottom-24 left-4 right-4 z-[100] animate-in slide-in-from-bottom-4 duration-300"
+      // Über Sheets und Dialogen (z-100/110), sonst blieben deren Fehlermeldungen verdeckt.
+      className="fixed bottom-24 left-4 right-4 z-[120] animate-in slide-in-from-bottom-4 duration-300"
       onClick={onNavigate}
     >
       <div className={`${toneClasses} px-4 py-4 rounded-2xl shadow-lg flex items-center gap-3 active:scale-[0.98] transition-transform cursor-pointer`}>
         <div className="size-10 rounded-xl bg-white/20 flex items-center justify-center">
-          <span className="material-symbols-outlined text-2xl">{icon}</span>
+          {tone === 'info'
+            ? <Info className="size-6" aria-hidden="true" />
+            : <span className="material-symbols-outlined text-2xl">{icon}</span>}
         </div>
         <div className="flex-1">
           <p className="font-bold">{title}</p>

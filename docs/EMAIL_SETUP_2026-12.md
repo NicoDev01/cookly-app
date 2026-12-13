@@ -5,6 +5,7 @@
 | Richtung | Weg |
 |---|---|
 | Cookly → Nutzer | Resend, Absender `Cookly <hallo@cookly-app.com>`, Antwort an `hallo@cookly-app.com` |
+| Feedback aus der App → uns | Resend an `hallo@cookly-app.com`, Antwort an die Adresse aus „Feedback und Hilfe“ (`users.sendFeedback`) |
 | Nutzer → Cookly | MX bei ImprovMX, Alias `hallo@` → Gmail |
 | Betriebs-Mails (Digest, Alarme) | Resend an `DIGEST_RECIPIENT` |
 

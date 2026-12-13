@@ -18,6 +18,8 @@ export default defineSchema({
     emailVerificationTime: v.optional(v.number()),
     image: v.optional(v.string()),
     name: v.optional(v.string()),
+    // Im Profil selbst gewählt; gewinnt gegen den Namen, den Google bei jedem Login neu schreibt (auth.ts).
+    customName: v.optional(v.string()),
     avatar: v.optional(v.string()),
     
     // Subscription Details — optional, werden von createOrSyncUser gesetzt

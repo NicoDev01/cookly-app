@@ -89,6 +89,8 @@ export const finish = internalMutation({
       lastError: args.error?.slice(0, 300),
       nextAttemptAt: Date.now() + Math.min(3_600_000, 2 ** job.attempts * 30_000),
       updatedAt: Date.now(),
+      // Zugestelltes Feedback liegt im Postfach; Nachricht und Adresse hier nicht aufbewahren.
+      ...(!failed && job.kind === "feedback" ? { payload: {} } : {}),
     });
   },
 });

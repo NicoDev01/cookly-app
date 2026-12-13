@@ -118,6 +118,14 @@ export function createBillingClient(billingUserId: string | undefined, web: WebA
       const { completed } = await AppLauncher.openUrl({ url: customerInfo.managementURL });
       if (!completed) throw new Error("STORE_SUBSCRIPTION_NOT_FOUND");
     },
+    /** Abo-Übersicht des Stores, auch ohne gefundenes Abo. */
+    async openStoreSubscriptions() {
+      const url = Capacitor.getPlatform() === "ios"
+        ? "https://apps.apple.com/account/subscriptions"
+        : "https://play.google.com/store/account/subscriptions";
+      const { completed } = await AppLauncher.openUrl({ url });
+      if (!completed) throw new Error("STORE_SUBSCRIPTION_NOT_FOUND");
+    },
     async restore() {
       const { Purchases } = await nativePurchases(requireBillingUserId());
       const { customerInfo } = await Purchases.restorePurchases();
