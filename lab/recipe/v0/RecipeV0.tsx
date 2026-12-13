@@ -54,7 +54,7 @@ const RecipeV0: React.FC<{ recipe: Recipe }> = ({ recipe }) => {
         />
       )}
       {!isCooking && timers.timers.length > 0 && createPortal(
-        <div className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}>
+        <div className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-4" style={{ paddingBottom: 'calc(var(--safe-area-inset-bottom, 0px) + 1rem)' }}>
           <CookTimerPills
             className="rounded-full bg-white/90 p-1.5 shadow-lg shadow-black/10 backdrop-blur-xl"
             timers={timers.timers}

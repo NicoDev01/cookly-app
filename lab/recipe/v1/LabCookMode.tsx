@@ -109,7 +109,7 @@ const LabCookMode: React.FC<CookModeProps> = ({ title, instructions, ingredients
       aria-modal="true"
       aria-label={`Kochmodus: ${title}`}
       className="fixed inset-0 z-[100] flex flex-col bg-white font-display text-[#111718] dark:bg-background-dark dark:text-white"
-      style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      style={{ paddingTop: 'var(--safe-area-inset-top, 0px)', paddingBottom: 'var(--safe-area-inset-bottom, 0px)' }}
     >
       {/* Fortschritt */}
       <div className="h-[3px] w-full bg-gray-100 dark:bg-white/10">

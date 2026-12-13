@@ -115,8 +115,8 @@
   --line-height-relaxed: 1.75;
 
   /* === Layout === */
-  --nav-height: 80px;
-  --nav-height-with-fab: 136px;
+  --nav-height: 70px;
+  --nav-height-with-fab: 126px;
   --fab-size: 56px;
   --header-height: 60px;
 

@@ -1,0 +1,43 @@
+/* Auch Portale (Sheets, Kochmodus) liegen im Dokument des Vorschau-Frames. */
+:root:has(.lab-phone) {
+  --safe-area-inset-top: 59px;
+  --safe-area-inset-bottom: 34px;
+}
+:root:has(.lab-phone) .pt-safe { padding-top: var(--safe-area-inset-top); }
+:root:has(.lab-phone) .pb-safe { padding-bottom: var(--safe-area-inset-bottom); }
+.lab-status, .lab-home {
+  position: fixed;
+  inset-inline: 0;
+  pointer-events: none;
+  z-index: 10000;
+}
+.lab-status {
+  top: 0;
+  height: var(--safe-area-inset-top);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.lab-status.lab-photo {
+  background: linear-gradient(to bottom, rgb(0 0 0 / .45), transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.lab-home { bottom: -5px; }
+:root:has([role="dialog"][aria-label^="Kochmodus"]) .lab-status.lab-photo {
+  background: none;
+  filter: brightness(0);
+}
+/* Das 12 Pro hat eine mit dem oberen Rand verbundene Notch. */
+@media (width: 390px) and (height: 844px) {
+  :root:has(.lab-phone) { --safe-area-inset-top: 47px; }
+  .lab-status > div {
+    height: 47px !important;
+    padding: 2px 15px 0 30px !important;
+  }
+  .lab-status span.absolute {
+    top: 0;
+    width: 202px;
+    height: 32px;
+    border-radius: 0 0 19px 19px;
+  }
+}

@@ -91,7 +91,7 @@ const LabRecipeHero: React.FC<RecipeHeroProps> = ({ recipe, onSidebarToggle, onE
       <div className="sticky top-0 z-40 h-0 w-full">
         <div
           className="absolute top-0 left-0 right-0 px-4 pointer-events-none"
-          style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.5rem)' }}
+          style={{ paddingTop: 'calc(var(--safe-area-inset-top, 0px) + 0.5rem)' }}
         >
           <div className="flex items-center justify-between pointer-events-auto">
             <IconButton icon="arrow_back" onClick={onSidebarToggle} ariaLabel="Zurück" title="Zurück" variant="glass" />

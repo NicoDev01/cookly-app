@@ -17,7 +17,7 @@ const ImportFailure: React.FC<{
   onFallback: (tab: 'ai' | 'manual') => void;
   onUpgrade: () => void;
 }> = ({ failure, onBack, onRetry, onFallback, onUpgrade }) => (
-  <main className="flex min-h-[100dvh] flex-col bg-white px-6" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.5rem)' }}>
+  <main className="flex min-h-[100dvh] flex-col bg-white px-6" style={{ paddingTop: 'calc(var(--safe-area-inset-top, 0px) + 0.5rem)' }}>
     <div className="flex items-center">
       <button type="button" onClick={onBack} aria-label="Zurück" className="flex size-10 items-center justify-center rounded-full bg-card-light text-gray-800 active:scale-95 transition-transform">
         <ArrowLeft className="size-5" strokeWidth={2.5} />

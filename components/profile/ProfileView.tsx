@@ -154,7 +154,11 @@ const ProfileView: React.FC<Props> = ({
   };
 
   return (
-    <div className="min-h-screen bg-muted text-foreground font-sans pt-safe pb-safe select-none">
+    <div
+      className="min-h-screen bg-muted text-foreground font-sans pt-safe select-none"
+      // Auch ohne Home-Indikator muss die Linkzeile beim Durchscrollen über dem Plus-Button enden.
+      style={{ paddingBottom: 'calc(var(--nav-height) + max(1rem, var(--safe-area-inset-bottom, 0px)))' }}
+    >
       <div className="container mx-auto px-4 py-6 max-w-xl">
         <div className="flex flex-col items-center mb-10 animate-in fade-in">
           <img src={ONB_IMG.hello} alt="" className="h-24 w-auto mb-4" />
@@ -282,7 +286,7 @@ const ProfileView: React.FC<Props> = ({
             </button>
           </div>
 
-          <div className="pt-8 pb-6 text-center animate-in fade-in slide-in-from-bottom-2 duration-300 delay-150 fill-mode-backwards">
+          <div className="pt-8 text-center animate-in fade-in slide-in-from-bottom-2 duration-300 delay-150 fill-mode-backwards">
             {/* mailto: nicht über ExternalLink, das öffnet nativ den In-App-Browser. */}
             <a href={supportHref} className="text-xs font-bold text-primary active:underline underline-offset-4">
               Support kontaktieren

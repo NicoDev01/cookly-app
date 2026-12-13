@@ -67,6 +67,9 @@ export default function StyleEditor({ doc, setDirty, title }: {
       setPicking(false);
     };
     const cancel = (e: KeyboardEvent) => { if (e.key === 'Escape') setPicking(false); };
+    // Die App wechselt Tabs bereits beim Antippen. Im Auswahlmodus nur das Element markieren.
+    const blockPress = (e: PointerEvent) => e.stopPropagation();
+    doc.addEventListener('pointerdown', blockPress, true);
     doc.addEventListener('pointerover', hover, true);
     doc.addEventListener('click', pick, true);
     doc.addEventListener('keydown', cancel, true);
@@ -74,6 +77,7 @@ export default function StyleEditor({ doc, setDirty, title }: {
     return () => {
       target?.removeAttribute('data-lab-target');
       style.remove();
+      doc.removeEventListener('pointerdown', blockPress, true);
       doc.removeEventListener('pointerover', hover, true);
       doc.removeEventListener('click', pick, true);
       doc.removeEventListener('keydown', cancel, true);

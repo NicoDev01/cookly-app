@@ -2,8 +2,15 @@ import type React from 'react';
 import type { Recipe } from '../types';
 import RecipeV0 from './recipe/v0/RecipeV0';
 import RecipeV1 from './recipe/v1/RecipeV1';
+import FavoritesV0 from './favorites/v0/FavoritesV0';
+import WeeklyV0 from './weekly/v0/WeeklyV0';
+import ShoppingV0 from './shopping/v0/ShoppingV0';
 import ProfileV0 from './profile/v0/ProfileV0';
 import SubscribeV0 from './subscribe/v0/SubscribeV0';
+import ImportV0 from './import/v0/ImportV0';
+import AddV0 from './add/v0/AddV0';
+import AddBackdrop from './add/shared/AddBackdrop';
+import CategoriesV0 from './categories/v0/CategoriesV0';
 
 export type LabVariant = {
   id: string;
@@ -12,6 +19,8 @@ export type LabVariant = {
   note: string;
   /** Tab-Screens ignorieren `recipe`; sie holen ihre Testdaten aus lab/fixtures/tabs.ts. */
   Component: React.FC<{ recipe: Recipe }>;
+  /** Plus-Vorschau als Dialog über dem aktiven Tab. */
+  AddSheet?: React.FC<{ onClose: () => void }>;
 };
 
 export type LabScreenDef = {
@@ -60,6 +69,38 @@ export const LAB_SCREENS: LabScreenDef[] = [
     ],
   },
   {
+    id: 'menu',
+    title: 'Menü',
+    background: 'bg-background-light dark:bg-background-dark',
+    variants: [
+      { id: 'v0', title: 'Standard', note: 'Hellgraue Glasleiste ohne Text, mit mintgrünem Blasenrand und animierten Icons.', Component: ShoppingV0 },
+    ],
+  },
+  {
+    id: 'favorites',
+    title: 'Favoriten',
+    background: 'bg-background-light dark:bg-background-dark',
+    variants: [
+      { id: 'v0', title: 'Original', note: 'Die echte App-Ansicht mit Testdaten. Nicht verändern.', Component: FavoritesV0 },
+    ],
+  },
+  {
+    id: 'weekly',
+    title: 'Wochenplan',
+    background: 'bg-background-light dark:bg-background-dark',
+    variants: [
+      { id: 'v0', title: 'Original', note: 'Die echte App-Ansicht mit Testdaten. Nicht verändern.', Component: WeeklyV0 },
+    ],
+  },
+  {
+    id: 'shopping',
+    title: 'Einkaufsliste',
+    background: 'bg-background-light dark:bg-background-dark',
+    variants: [
+      { id: 'v0', title: 'Original', note: 'Die echte App-Ansicht mit Testdaten. Nicht verändern.', Component: ShoppingV0 },
+    ],
+  },
+  {
     id: 'profile',
     title: 'Profil',
     background: 'bg-muted',
@@ -75,6 +116,41 @@ export const LAB_SCREENS: LabScreenDef[] = [
     states: [...QUOTA_STATES, { label: 'Kauf erfolgreich', search: '?success=true' }],
     variants: [
       { id: 'v0', title: 'Standard', note: 'Aktuelle Pro-Seite mit simuliertem Kauf.', Component: SubscribeV0 },
+    ],
+  },
+  {
+    id: 'import',
+    title: 'Import',
+    background: 'bg-white',
+    states: [
+      { label: 'Instagram (≈11 s)', search: '' },
+      { label: 'Instagram langsam (≈28 s)', search: '?s=slow' },
+      { label: 'Webseite (≈6 s)', search: '?s=web' },
+      { label: 'Kein Rezept', search: '?s=error' },
+      { label: 'Limit erreicht', search: '?s=limit' },
+    ],
+    variants: [
+      { id: 'v0', title: 'Original', note: 'Live-Rezeptseite mit Fortschritts-Card, echte Komponenten aus components/import (seit 10.11.2026). Nicht verändern.', Component: ImportV0 },
+    ],
+  },
+  {
+    id: 'add',
+    title: 'Plus-Button',
+    background: 'bg-background-light dark:bg-background-dark',
+    states: [
+      { label: 'Android', search: '' },
+      { label: 'iOS', search: '?os=ios' },
+    ],
+    variants: [
+      { id: 'v0', title: 'Original', note: 'Bottom-Sheet nach Quelle wie in der App seit 13.11.2026 (components/addRecipe). Echte Teilen-Demo und echtes Formular, Speichern und Scan nur als Hinweis. Nicht verändern.', Component: AddBackdrop, AddSheet: AddV0 },
+    ],
+  },
+  {
+    id: 'categories',
+    title: 'Kategorien',
+    background: 'bg-background-light dark:bg-background-dark',
+    variants: [
+      { id: 'v0', title: 'Original', note: 'Markup aus pages/CategoriesPage (15.11.2026) mit Testdaten statt Convex.', Component: CategoriesV0 },
     ],
   },
 ];

@@ -106,7 +106,7 @@ const ImportingRecipe: React.FC<{
 const ImportHero: React.FC<{ image: string | null; instant?: boolean; sourceUrl?: string; onBack: () => void }> = ({ image, instant, sourceUrl, onBack }) => (
   <div className="flex flex-col w-full bg-white">
     <div className="sticky top-0 z-40 h-0 w-full">
-      <div className="absolute top-0 left-0 right-0 px-4" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.5rem)' }}>
+      <div className="absolute top-0 left-0 right-0 px-4" style={{ paddingTop: 'calc(var(--safe-area-inset-top, 0px) + 0.5rem)' }}>
         <div className="flex items-center justify-between">
           <button type="button" onClick={onBack} aria-label="Zurück" title="Zurück" className={`${GLASS} active:scale-95 transition-transform`}>
             <span className="material-symbols-outlined !text-[28px]">arrow_back</span>

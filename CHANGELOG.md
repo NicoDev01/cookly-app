@@ -3,6 +3,10 @@
 
 ## [Unreleased]
 
+### Navigation und Profil
+- Die neue hellgraue Menüleiste kommt ohne Text aus, ist flacher und zeigt den aktiven Tab mit einer beweglichen, mintgrün umrandeten Blase.
+- Beim Scrollen bis zum Ende bleibt die Versionsnummer vollständig über der Menüleiste sichtbar.
+
 ### Cookly Pro
 - Die Upgrade-Seite zeigt Monats- und Jahresabo nebeneinander. Nach Freigabe der gemeinsamen Importe erscheint dort auch das verbleibende Guthaben.
 - Das Power-up bestätigt jetzt auch Webkäufe, sobald der Pro-Status im Konto angekommen ist.

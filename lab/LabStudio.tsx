@@ -7,7 +7,7 @@ import './studio.css';
 
 const sizes = [
   { width: 375, height: 812 },
-  { width: 390, height: 844 },
+  { width: 390, height: 844, model: 'iPhone 12 Pro' },
   { width: 402, height: 874 },
   { width: 430, height: 932 },
   { width: 360, height: 800 },
@@ -58,7 +58,7 @@ export default function LabStudio() {
           </label>}
           <label>Display
             <select value={size} onChange={e => setSize(Number(e.target.value))}>
-              {sizes.map(({ width, height }, i) => <option key={i} value={i}>{width} × {height}</option>)}
+              {sizes.map(({ width, height, model }, i) => <option key={i} value={i}>{model && model + ' · '}{width} × {height}</option>)}
             </select>
           </label>
         </div>

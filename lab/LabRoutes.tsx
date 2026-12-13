@@ -2,11 +2,13 @@ import React from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { LAB_SCREENS } from './variants';
 import LabStudio from './LabStudio';
+import LabPhone from './LabPhone';
 import { shakshuka } from './fixtures/shakshuka';
 
 /**
  * Labor (nur im Dev-Server, siehe App.tsx): Kopien einzelner Screens mit festen Testdaten.
  *   #/lab                 Übersicht der Rezeptseite (v0 und v1 nebeneinander)
+ *   #/lab/studio/menu     Aktuelle Menüleiste mit allen fünf Tabs und Plus-Dialog
  *   #/lab/studio/subscribe       Aktuelle Upgrade-Seite und Kaufzustände
  *   #/lab/profile/v0             Aktuelles Profil in Zielgröße
  *   #/lab/profile?plan=pro  Zustand für alle Varianten (siehe states in variants.ts)
@@ -28,25 +30,18 @@ const LabScreen: React.FC = () => {
   const def = LAB_SCREENS.find((s) => s.id === screen);
   const entry = def?.variants.find((v) => v.id === variant);
   // Alte Direktlinks bleiben nach der Übernahme in v0 nutzbar.
-  if (!entry && (screen === 'subscribe' || screen === 'profile') && variant === 'v1') {
+  if (!entry && (screen === 'subscribe' || screen === 'profile' || screen === 'menu') && variant === 'v1') {
     return <Navigate replace to={`/lab/${screen}/v0${search}`} />;
   }
   if (screen === 'subscribe' && variant === 'success') {
     return <Navigate replace to="/lab/subscribe/v0?success=true" />;
   }
   if (!def || !entry) return <p className="p-6">„{screen}/{variant}“ gibt es nicht. <Link className="underline" to="/lab">Zur Übersicht</Link></p>;
-  const { Component } = entry;
   const base = (window as { __labRecipe?: typeof shakshuka }).__labRecipe ?? shakshuka;
   // ?src=tiktok|facebook|web: andere Quelle für die Rezeptseite, damit man Quellen-Anzeigen vergleichen kann.
   const src = new URLSearchParams(search).get('src');
   const recipe = src && SOURCE_URLS[src] ? { ...base, sourceUrl: SOURCE_URLS[src] } : base;
-  return (
-    <div className={`relative flex h-[100dvh] w-full flex-col overflow-hidden font-display ${def.background}`}>
-      <div className="h-full w-full overflow-y-auto overflow-x-hidden scrollbar-hide overscroll-y-contain">
-        <Component recipe={recipe} />
-      </div>
-    </div>
-  );
+  return <LabPhone def={def} entry={entry} recipe={recipe} />;
 };
 
 const LabOverview: React.FC = () => {
