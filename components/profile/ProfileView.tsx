@@ -102,6 +102,51 @@ const ProfileView: React.FC<Props> = ({
   const [isDeleting, setIsDeleting] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [isUpdatingNotifications, setIsUpdatingNotifications] = useState(false);
+  const cancelDialogRef = useRef<HTMLDivElement>(null);
+  const deleteDialogRef = useRef<HTMLDivElement>(null);
+
+  React.useLayoutEffect(() => {
+    const dialog = showDeleteModal ? deleteDialogRef.current : showCancelModal ? cancelDialogRef.current : null;
+    if (!dialog) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const app = document.getElementById('root');
+    const wasInert = app?.inert ?? false;
+    if (app) app.inert = true;
+    dialog.querySelector<HTMLElement>('[data-confirm-cancel]')?.focus({ preventScroll: true });
+    return () => {
+      if (app) app.inert = wasInert;
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [showCancelModal, showDeleteModal]);
+
+  React.useLayoutEffect(() => {
+    if (isCancelling) cancelDialogRef.current?.focus({ preventScroll: true });
+    if (isDeleting) deleteDialogRef.current?.focus({ preventScroll: true });
+  }, [isCancelling, isDeleting]);
+
+  const onConfirmKeyDown = (event: React.KeyboardEvent<HTMLDivElement>, dismiss: () => void, busy: boolean) => {
+    if (event.key === 'Escape' && !busy) {
+      event.stopPropagation();
+      dismiss();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled])'));
+    if (!focusable.length) {
+      event.preventDefault();
+      event.currentTarget.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
 
   // Verstecktes Debug-Menü: 7× auf die Versionsnummer tippen.
   const debugTapsRef = useRef(0);
@@ -223,24 +268,6 @@ const ProfileView: React.FC<Props> = ({
                     </UsageCard>
                   </>
                 )}
-
-                <div className="space-y-8 flex flex-col items-center pt-8">
-                  <p className="text-4xl md:text-5xl font-bold tracking-tight text-center">
-                    Werde zum unlimitierten
-                    <br />
-                    <span className="text-primary italic">Pro</span> fikoch
-                  </p>
-                  <LiquidMetalBorder className="shadow-lg shadow-black/15" {...PEARL_BORDER}>
-                    <button
-                      type="button"
-                      onClick={onUpgrade}
-                      className="flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-primary text-white font-semibold hover:bg-primary-dark transition-all touch-btn"
-                    >
-                      <span className="material-symbols-outlined">auto_awesome</span>
-                      Jetzt upgraden
-                    </button>
-                  </LiquidMetalBorder>
-                </div>
               </div>
             )}
           </div>
@@ -272,6 +299,26 @@ const ProfileView: React.FC<Props> = ({
             </button>
           </div>
 
+          {!isPro && (
+            <div className="space-y-8 flex flex-col items-center pt-8">
+              <p className="text-4xl md:text-5xl font-bold tracking-tight text-center">
+                Werde zum unlimitierten
+                <br />
+                <span className="text-primary italic">Pro</span> fikoch
+              </p>
+              <LiquidMetalBorder className="shadow-lg shadow-black/15" {...PEARL_BORDER}>
+                <button
+                  type="button"
+                  onClick={onUpgrade}
+                  className="flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-primary text-white font-semibold hover:bg-primary-dark transition-all touch-btn"
+                >
+                  <span className="material-symbols-outlined">auto_awesome</span>
+                  Jetzt upgraden
+                </button>
+              </LiquidMetalBorder>
+            </div>
+          )}
+
           <div className="pt-8 text-center animate-in fade-in slide-in-from-bottom-2 duration-300 delay-150 fill-mode-backwards">
             <p className="text-xs text-text-secondary-light dark:text-text-secondary-dark">
               <ExternalLink href={LEGAL_LINKS.privacy} className="active:underline">Datenschutz</ExternalLink>
@@ -296,11 +343,15 @@ const ProfileView: React.FC<Props> = ({
           store={store}
           onRestore={onRestore}
           onManage={onManageSubscription}
-          onCancel={isPro && canCancelHere && !isMarkedForCancel && !paymentFailed ? () => setShowCancelModal(true) : undefined}
+          onCancel={isPro && canCancelHere && !isMarkedForCancel && !paymentFailed ? () => {
+            setSheet(null);
+            setShowCancelModal(true);
+          } : undefined}
           onSignOut={onSignOut}
           onDelete={() => {
             onDeleteDialogOpen();
             setDeleteConfirmText('');
+            setSheet(null);
             setShowDeleteModal(true);
           }}
         />
@@ -309,7 +360,7 @@ const ProfileView: React.FC<Props> = ({
 
       {showCancelModal && createPortal(
         <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/60 backdrop-blur-sm scrim-in">
-          <div className={sheetPanel}>
+          <div ref={cancelDialogRef} role="dialog" aria-modal="true" aria-label="Abo wirklich kündigen?" tabIndex={-1} onKeyDown={(event) => onConfirmKeyDown(event, () => setShowCancelModal(false), isCancelling)} className={sheetPanel}>
             <div className="w-12 h-1.5 bg-text-secondary-light/30 dark:bg-text-secondary-dark/30 rounded-full mx-auto mb-6" />
             <div className="bg-destructive/10 p-4 rounded-xl w-fit mb-6 mx-auto">
               <AlertTriangle className="w-8 h-8 text-destructive" />
@@ -327,7 +378,7 @@ const ProfileView: React.FC<Props> = ({
               >
                 {isCancelling ? 'Kündigt...' : 'Ja, Abo kündigen'}
               </button>
-              <button type="button" className={sheetSecondary} onClick={() => setShowCancelModal(false)}>
+              <button type="button" data-confirm-cancel className={sheetSecondary} disabled={isCancelling} onClick={() => setShowCancelModal(false)}>
                 Behalten
               </button>
             </div>
@@ -341,7 +392,7 @@ const ProfileView: React.FC<Props> = ({
         <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="kb-pad flex h-full items-center justify-center overflow-y-auto overscroll-none">
           <div className="my-auto w-full max-w-sm px-4 py-4">
-          <div className="w-full rounded-[2rem] bg-card-light p-6 shadow-2xl animate-in zoom-in-95 fade-in duration-200 dark:bg-card-dark">
+          <div ref={deleteDialogRef} role="dialog" aria-modal="true" aria-label="Konto löschen?" tabIndex={-1} onKeyDown={(event) => onConfirmKeyDown(event, () => setShowDeleteModal(false), isDeleting)} className="w-full rounded-[2rem] bg-card-light p-6 shadow-2xl animate-in zoom-in-95 fade-in duration-200 dark:bg-card-dark">
             <h2 className="mb-2 text-center text-2xl font-bold text-destructive">Konto löschen?</h2>
             <p className="mb-5 text-center text-sm leading-relaxed text-text-secondary-light dark:text-text-secondary-dark">
               Dein Konto und alle Rezepte werden unwiderruflich gelöscht.
@@ -374,7 +425,7 @@ const ProfileView: React.FC<Props> = ({
               >
                 {isDeleting ? 'Wird gelöscht...' : 'Endgültig löschen'}
               </button>
-              <button type="button" className={sheetSecondary} disabled={isDeleting} onClick={() => setShowDeleteModal(false)}>
+              <button type="button" data-confirm-cancel className={sheetSecondary} disabled={isDeleting} onClick={() => setShowDeleteModal(false)}>
                 Abbrechen
               </button>
             </div>

@@ -332,8 +332,8 @@ export function LiquidNavbar({ items, active: current, onSelect, linkTo }: Liqui
       step(dt, now);
       draw();
       const busy = s.moving || s.rips.length || s.sats.length || s.mouse.s > 0.01;
-      // ambient water keeps moving while visible; reduced-motion only animates on change
-      if (s.visible && !s.reduce && (s.glc || busy)) s.raf = requestAnimationFrame(tick);
+      // Draw the water only while an interaction is settling; an idle tab bar should not keep the GPU busy.
+      if (s.visible && !s.reduce && busy) s.raf = requestAnimationFrame(tick);
       else s.raf = 0;
     };
     s.raf = requestAnimationFrame(tick);
