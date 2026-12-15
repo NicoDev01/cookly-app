@@ -16,6 +16,8 @@ export type AttemptPlanOptions<A extends PlannedAttempt, C> = {
   /** Darf ein paralleler Zweitversuch noch starten (Zeitbudget)? */
   canHedge(attempt: A): boolean;
   onHedge?(attempt: A): void;
+  /** true = kein weiterer Versuch hilft mehr (z. B. Beitrag privat oder gelöscht); laufende werden abgebrochen. */
+  stop?(): boolean;
   delay?(ms: number): { promise: Promise<void>; cancel(): void };
 };
 
@@ -55,6 +57,7 @@ export async function runAttemptPlan<A extends PlannedAttempt, C>(
   while (index < attempts.length) {
     const attempt = attempts[index];
     if (index > 0) {
+      if (options.stop?.()) break;
       if (!options.shouldRetry(result.candidates.at(-1) ?? null)) break;
       if (!options.canStart(attempt)) break;
     }
@@ -65,7 +68,7 @@ export async function runAttemptPlan<A extends PlannedAttempt, C>(
       const timer = delay(attempt.hedgeAfterMs);
       const finishedEarly = await Promise.race([running[0].done.then(() => true), timer.promise.then(() => false)]);
       timer.cancel();
-      if (!finishedEarly && options.canHedge(next)) {
+      if (!finishedEarly && !options.stop?.() && options.canHedge(next)) {
         options.onHedge?.(next);
         result.hedged = true;
         running.push(start(next));
@@ -77,6 +80,12 @@ export async function runAttemptPlan<A extends PlannedAttempt, C>(
     while (pending.size > 0) {
       const outcome = await Promise.race([...pending.values()].map((run) => run.done));
       pending.delete(outcome.attempt);
+      if (!outcome.candidate && options.stop?.()) {
+        const others = [...pending.values()];
+        for (const run of others) run.controller.abort();
+        await Promise.all(others.map((run) => run.done));
+        return result;
+      }
       if (!outcome.candidate) continue;
       result.candidates.push(outcome.candidate);
       if (!options.shouldRetry(outcome.candidate)) {

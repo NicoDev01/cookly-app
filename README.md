@@ -296,7 +296,8 @@ Optional integrations (RevenueCat, Stripe, Apify, push, analytics) are configure
 | Command | What it does |
 |---|---|
 | `npm run dev` | Vite dev server |
-| `npm test` | Unit and regression tests |
+| `npm test` | Unit and regression tests, including the backend tests |
+| `npm run test:backend` | Access control and login tests against a simulated Convex backend (`tests/backend`) |
 | `npm run build:check` | Typecheck, font check and production build |
 | `npm run lint:all` | ESLint, knip and jscpd |
 | `npm run build:android` | Production build synced into the Android project |

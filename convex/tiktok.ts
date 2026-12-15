@@ -9,6 +9,7 @@ import {
   needsTiktokRedirectResolution,
   parseTiktokVideoPage,
   rankSubtitleLinks,
+  resolveTiktokShortLink,
   transcriptionLinkFromMeta,
   vttToPlainText,
 } from "./lib/tiktokContent";
@@ -95,13 +96,7 @@ const normalizeTiktokUrl = async (rawUrl: string): Promise<string> => {
   if (!needsTiktokRedirectResolution(canonical)) return canonical;
 
   try {
-    const response = await fetch(canonical, {
-      method: "GET",
-      redirect: "follow",
-      signal: AbortSignal.timeout(REDIRECT_TIMEOUT_MS),
-      headers: { "User-Agent": "Mozilla/5.0" },
-    });
-    return response.url ? canonicalizeTiktokUrl(response.url) : canonical;
+    return canonicalizeTiktokUrl(await resolveTiktokShortLink(canonical, AbortSignal.timeout(REDIRECT_TIMEOUT_MS)));
   } catch {
     // Best effort — der Actor kommt oft auch mit dem Kurzlink zurecht.
     return canonical;

@@ -189,3 +189,20 @@ export const parseTiktokVideoPage = (html: string, expectedVideoId: string): Tik
 
   return { videoId: expectedVideoId, description, coverUrl, subtitles };
 };
+
+/**
+ * Kurzlink (vm./vt.tiktok.com) zur Ziel-URL auflösen. Folgt den Weiterleitungen einzeln, statt die
+ * Videoseite mitzuladen: Die ruft der Schnellweg danach ohnehin ab (gemessen ~0,4 s pro Abruf).
+ */
+export const resolveTiktokShortLink = async (url: string, signal: AbortSignal, fetchImpl: typeof fetch = fetch): Promise<string> => {
+  let current = url;
+  for (let hop = 0; hop < 5; hop++) {
+    const response = await fetchImpl(current, { method: "GET", redirect: "manual", signal, headers: { "User-Agent": "Mozilla/5.0" } });
+    await response.body?.cancel().catch(() => undefined);
+    const location = response.headers.get("location");
+    if (response.status < 300 || response.status >= 400 || !location) return current;
+    current = new URL(location, current).toString();
+    if (!needsTiktokRedirectResolution(canonicalizeTiktokUrl(current))) return current;
+  }
+  return current;
+};

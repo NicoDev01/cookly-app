@@ -55,20 +55,32 @@ export const deleteFailedJobs = internalMutation({
   },
 });
 
+/** Länger als jede Action laufen darf (10 Minuten): Ein "running"-Job so lange ohne Abschluss ist abgebrochen. */
+const STALE_RUNNING_MS = 15 * 60_000;
+const isStale = (job: { status: string; updatedAt: number }) => job.status === "running" && job.updatedAt < Date.now() - STALE_RUNNING_MS;
+
 export const due = internalQuery({
   args: {},
-  handler: (ctx) =>
-    ctx.db
+  handler: async (ctx) => {
+    const pending = await ctx.db
       .query("integrationJobs")
       .withIndex("by_status_nextAttemptAt", (q) => q.eq("status", "pending").lte("nextAttemptAt", Date.now()))
-      .take(25),
+      .take(25);
+    const running = await ctx.db
+      .query("integrationJobs")
+      .withIndex("by_status_nextAttemptAt", (q) => q.eq("status", "running"))
+      .take(100);
+    return [...pending, ...running.filter(isStale).slice(0, 25 - pending.length)];
+  },
 });
 
 export const claim = internalMutation({
   args: { id: v.id("integrationJobs") },
   handler: async (ctx, args) => {
     const job = await ctx.db.get(args.id);
-    if (!job || job.status !== "pending" || job.nextAttemptAt > Date.now()) return null;
+    if (!job) return null;
+    const ready = job.status === "pending" && job.nextAttemptAt <= Date.now();
+    if (!ready && !isStale(job)) return null;
     await ctx.db.patch(job._id, {
       status: "running",
       attempts: job.attempts + 1,

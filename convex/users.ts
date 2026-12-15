@@ -253,9 +253,11 @@ export const updateOnboarding = mutation({
     if (!user) throw new Error("Not authenticated");
     const tooLong = (list?: string[]) => !!list && (list.length > 12 || list.some((item) => item.length > 40));
     if (tooLong(args.onboardingGoals) || tooLong(args.recipeSources) || (args.referralSource?.length ?? 0) > 40) throw new Error("INVALID_ONBOARDING_DATA");
+    // Als customName gespeichert, damit ein späterer Google-Login den Namen nicht überschreibt (auth.ts).
+    const name = args.name === undefined ? null : cleanUserName(args.name);
 
     await ctx.db.patch(user._id, {
-      name: args.name ?? user.name,
+      ...(name ? { name, customName: name } : {}),
       onboardingGoal: args.onboardingGoal ?? user.onboardingGoal,
       onboardingGoals: args.onboardingGoals ?? user.onboardingGoals,
       recipeSources: args.recipeSources ?? user.recipeSources,

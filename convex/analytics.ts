@@ -61,24 +61,8 @@ export async function storeAnalyticsEvent(ctx: MutationCtx, event: EventInput) {
     .unique();
   if (duplicate) return false;
 
+  // Keine globale Tageszählung mehr: niemand las sie, und alle Nutzer schrieben dieselbe Zeile.
   await ctx.db.insert("analyticsEvents", { ...event, receivedAt: Date.now() });
-  const day = dayOf(event.occurredAt);
-  const metric = await ctx.db
-    .query("dailyMetrics")
-    .withIndex("by_day_metric", (q) => q.eq("day", day).eq("metric", event.name))
-    .filter((q) => q.eq(q.field("dimension"), event.platform))
-    .first();
-  if (metric) {
-    await ctx.db.patch(metric._id, { value: metric.value + 1, updatedAt: Date.now() });
-  } else {
-    await ctx.db.insert("dailyMetrics", {
-      day,
-      metric: event.name,
-      dimension: event.platform,
-      value: 1,
-      updatedAt: Date.now(),
-    });
-  }
   return true;
 }
 

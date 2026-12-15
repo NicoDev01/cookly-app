@@ -9,7 +9,8 @@
     "lab": "vite --host 127.0.0.1 --open /#/lab/studio/recipe",
     "preview:iphone": "node scripts/preview-iphone.mjs",
     "check:profile": "node scripts/check-profile-layout.mjs",
-    "test": "node --test utils/*.test.mjs components/addRecipeModal/*.test.mjs services/*.test.mjs",
+    "test": "node --test utils/*.test.mjs components/addRecipeModal/*.test.mjs services/*.test.mjs && npm run test:backend",
+    "test:backend": "vitest run",
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "build:check": "npm run typecheck && npm run fonts:check && vite build",
@@ -55,7 +56,7 @@
     "@capacitor/status-bar": "^8.0.3",
     "@capawesome/capacitor-app-update": "^8.1.1",
     "@capawesome/capacitor-apple-sign-in": "^0.1.4",
-    "@convex-dev/auth": "^0.0.96",
+    "@convex-dev/auth": "^0.0.100",
     "@google/genai": "^1.52.0",
     "@paper-design/shaders": "0.0.82",
     "@radix-ui/react-separator": "^1.1.8",
@@ -94,6 +95,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
     "autoprefixer": "^10.4.23",
+    "convex-test": "^0.0.76",
     "eslint": "^9.39.1",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
@@ -106,6 +108,7 @@
     "tailwindcss-animate": "^1.0.7",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.4",
-    "vite": "^7.2.4"
+    "vite": "^7.2.4",
+    "vitest": "^5.1.2"
   }
 }

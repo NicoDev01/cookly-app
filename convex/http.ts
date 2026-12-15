@@ -64,7 +64,8 @@ const stripeWebhookHandler = httpAction(async (ctx, request) => {
 
     let event: Stripe.Event;
     try {
-      event = getStripeWebhookClient().webhooks.constructEvent(
+      // Ohne "use node" nutzt Stripe Web Crypto, das nur asynchron prüfen kann.
+      event = await getStripeWebhookClient().webhooks.constructEventAsync(
         payload,
         signature,
         stripeWebhookSecret

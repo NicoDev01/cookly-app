@@ -60,6 +60,14 @@ export const scanRecipePhoto = action({
     if (!authUserId) throw new Error("Not authenticated");
     const user = await ctx.runQuery(api.users.getCurrentUser, {});
     if (!user) throw new Error("NOT_AUTHENTICATED");
+    // Gleiche Grenzen wie der neue Scan über importOperations: Rate-Limit "photo" und 3 Gemini-Einheiten.
+    const rate = await ctx.runMutation(internal.rateLimiter.checkAndConsumeRateLimit, { userId: user._id, bucket: "photo" });
+    if (!rate.allowed) throw new Error("RATE_LIMIT_EXCEEDED");
+    for (let unit = 0; unit < 3; unit++) {
+      if (!await ctx.runMutation(internal.rateLimiter.checkAndConsumeProviderBudget, { provider: "gemini" })) {
+        throw new Error("PROVIDER_BUDGET_EXHAUSTED");
+      }
+    }
 
     await ctx.runMutation(internal.storageAssets.registerServerAssetForUser, {
       storageId: args.storageId,

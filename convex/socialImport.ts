@@ -436,6 +436,8 @@ export async function runSocialImport(
   const plan = await runAttemptPlan(attempts, {
     run: runAttempt,
     shouldRetry: (best) => shouldRetry(best, context),
+    // Privat oder gelöscht: Der zweite Actor fände den Beitrag auch nicht, der Nutzer wartete nur länger.
+    stop: () => unavailableCode !== null,
     canStart: (attempt) => {
       const elapsedMs = Date.now() - scrapeStartedAt;
       const ok = hasBudgetForAttempt(elapsedMs, attempt.timeoutMs, SCRAPE_PHASE_BUDGET_MS);

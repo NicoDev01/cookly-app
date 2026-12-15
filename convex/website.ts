@@ -94,6 +94,13 @@ const parseRecipe = (value: string): ExtractedRecipe => {
 };
 
 
+export function buildWebsitePrompt(pageTitle: string, markdown: string) {
+    return WEBSITE_RECIPE_PROMPT
+        // Als Funktion: Sonst würden Muster wie "$&" im Seitentext als Ersetzungsbefehl gelesen.
+        .replace("{{TITLE}}", () => pageTitle)
+        .replace("{{MARKDOWN}}", () => markdown);
+}
+
 const WEBSITE_RECIPE_PROMPT = `
 Extrahiere aus diesem Rezept-Inhalt ein strukturiertes Rezept.
 
@@ -260,9 +267,7 @@ export const scrapeWebsiteInternal = internalAction({
 
         try {
             const ai = new GoogleGenAI({ apiKey: GEMINI_KEY });
-            const prompt = WEBSITE_RECIPE_PROMPT
-                .replace("{{TITLE}}", pageTitle)
-                .replace("{{MARKDOWN}}", truncatedMarkdown);
+            const prompt = buildWebsitePrompt(pageTitle, truncatedMarkdown);
 
             const result = await runWithGeminiModelFallback(GEMINI_MODELS.recipeTextExtraction, (model, abortSignal) =>
                 ai.models.generateContent({

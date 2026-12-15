@@ -46,6 +46,7 @@
     "contexts/**/*.ts",
     "services/**/*.ts",
     "convex/**/*.ts",
+    "tests/**/*.ts",
     "lab/**/*.ts",
     "lab/**/*.tsx"
   ]

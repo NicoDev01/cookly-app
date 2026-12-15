@@ -385,23 +385,16 @@ export const getCategoryStats = query({
   args: {},
   handler: async (ctx) => {
     const userId = await getAuthenticatedUserId(ctx);
-    const recipes = await ctx.db
-      .query("recipes")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
+    // Aus der laufend gepflegten Zählung (adjustCategoryCount) statt aus allen Rezepten samt Zutaten.
+    const stats = await ctx.db
+      .query("categoryStats")
+      .withIndex("by_user_category", (q) => q.eq("userId", userId))
       .collect();
+    const categories = stats
+      .filter((stat) => stat.count > 0)
+      .map((stat) => ({ name: stat.category, count: stat.count, image: undefined }));
 
-    const categoryMap = new Map<string, number>();
-    recipes.forEach(recipe => {
-      categoryMap.set(recipe.category, (categoryMap.get(recipe.category) || 0) + 1);
-    });
-
-    const categories = Array.from(categoryMap.entries()).map(([name, count]) => ({
-      name,
-      count,
-      image: undefined,
-    }));
-
-    return { total: recipes.length, categories };
+    return { total: categories.reduce((sum, category) => sum + category.count, 0), categories };
   },
 });
 

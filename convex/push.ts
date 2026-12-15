@@ -27,6 +27,12 @@ export const registerDevice = mutation({
       .withIndex("by_token", (q) => q.eq("token", args.token))
       .unique();
     const now = Date.now();
+    // Neuer Token desselben Geräts: alte Einträge löschen, sonst geht jeder Push doppelt raus.
+    const sameDevice = await ctx.db
+      .query("pushDevices")
+      .withIndex("by_user_device", (q) => q.eq("userId", user._id).eq("deviceId", args.deviceId))
+      .collect();
+    for (const row of sameDevice) if (row.token !== args.token) await ctx.db.delete(row._id);
     if (existing) {
       await ctx.db.patch(existing._id, { ...args, userId: user._id, enabled: true, lastSeenAt: now, updatedAt: now });
       return existing._id;
@@ -52,11 +58,12 @@ export const disableDevice = mutation({
       .withIndex("by_authUserId", (q) => q.eq("authUserId", authUserId.toString()))
       .first();
     if (!user) return;
-    const device = await ctx.db
+    // collect statt unique: Ältere Versionen haben pro Gerät mehrere Einträge angelegt.
+    const devices = await ctx.db
       .query("pushDevices")
       .withIndex("by_user_device", (q) => q.eq("userId", user._id).eq("deviceId", args.deviceId))
-      .unique();
-    if (device) await ctx.db.patch(device._id, { enabled: false, updatedAt: Date.now() });
+      .collect();
+    for (const device of devices) await ctx.db.patch(device._id, { enabled: false, updatedAt: Date.now() });
   },
 });
 
