@@ -4,6 +4,16 @@
 ## [Unreleased]
 
 
+## [1.6.0] - 21.12.2026 (Build 56, TestFlight)
+
+### Anmeldung & Sitzungen
+- Sitzungen laufen nicht mehr nach 30 Tagen automatisch ab (auf 10 Jahre verlängert, bestehende Konten mitverlängert).
+- Die Anmeldeseite merkt sich lokal die zuletzt genutzte Anmeldeart und zeigt eine dezente „Zuletzt genutzt“-Pille am jeweiligen Button (Apple, Google oder Anmelden).
+- „Passwort vergessen“ und „Registrieren“ weisen bei vorherigem Apple-/Google-Login direkt auf das bestehende Konto hin, damit niemand versehentlich ein zweites, leeres Konto anlegt.
+- Redirect-Schleife nach der Anmeldung behoben; geteilte Links bleiben nach dem Login erhalten.
+- Buttons auf „Passwort vergessen“ an den Cookly-Pillenstil angeglichen.
+
+
 ## [1.6.0] - 13.12.2026 (Build 55, TestFlight)
 
 ### Navigation und Profil
