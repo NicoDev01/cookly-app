@@ -30,7 +30,7 @@ const LabScreen: React.FC = () => {
   const def = LAB_SCREENS.find((s) => s.id === screen);
   const entry = def?.variants.find((v) => v.id === variant);
   // Alte Direktlinks bleiben nach der Übernahme in v0 nutzbar.
-  if (!entry && (screen === 'subscribe' || screen === 'profile' || screen === 'menu') && variant === 'v1') {
+  if (!entry && (screen === 'subscribe' || screen === 'profile' || screen === 'menu' || screen === 'login') && variant === 'v1') {
     return <Navigate replace to={`/lab/${screen}/v0${search}`} />;
   }
   if (screen === 'subscribe' && variant === 'success') {

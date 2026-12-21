@@ -1,3 +1,5 @@
+import { clearLastAuthMethod } from '../../utils/lastAuthMethod';
+
 export const ONB_IMG = {
   start: '/onboarding/start.webp',
   icon: '/onboarding/app-icon.png',
@@ -83,6 +85,7 @@ export function markAccountOnDevice() {
 /** Nach dem Löschen des Kontos startet das Gerät wieder wie neu. */
 export function forgetAccountOnDevice() {
   clearAnswers();
+  clearLastAuthMethod();
   try {
     localStorage.removeItem(DEVICE_KEY);
   } catch {

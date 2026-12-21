@@ -2,7 +2,7 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { internalMutation, internalQuery, type ActionCtx, type MutationCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, type ActionCtx, type MutationCtx } from "./_generated/server";
 import { enqueueIntegration } from "./integrations";
 import { bonusGrantedEmail, feedbackEmail, greetingName, limitReachedEmail, welcomeEmail, type LimitFeature } from "./lib/emailTemplates";
 import { COOKLY_REPLY_TO, sendResendEmail } from "./lib/resend";
@@ -138,3 +138,30 @@ export async function deliverUserEmail(ctx: ActionCtx, dedupeKey: string, payloa
       : bonusGrantedEmail(to.name, payload.feature, payload.amount);
   await sendResendEmail({ to: [to.email], idempotencyKey: dedupeKey, ...content });
 }
+
+/**
+ * Einzelne persönliche Mail von hallo@cookly-app.com über Resend (nur per CLI/Dashboard intern aufrufbar).
+ * Der idempotencyKey schützt 24 h vor doppeltem Versand.
+ */
+export const sendPersonalEmail = internalAction({
+  args: {
+    to: v.string(),
+    subject: v.string(),
+    html: v.string(),
+    text: v.string(),
+    idempotencyKey: v.string(),
+    from: v.optional(v.string()),
+  },
+  handler: async (_ctx, args) => {
+    const result = await sendResendEmail({
+      to: [args.to.trim()],
+      subject: args.subject,
+      html: args.html,
+      text: args.text,
+      from: args.from,
+      replyTo: COOKLY_REPLY_TO,
+      idempotencyKey: args.idempotencyKey,
+    });
+    return { sent: true, id: result.id ?? null, to: args.to.trim() };
+  },
+});

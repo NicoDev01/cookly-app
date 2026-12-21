@@ -90,6 +90,36 @@ export const getCurrentUser = query({
   },
 });
 
+const KNOWN_AUTH_PROVIDERS = new Set(["apple", "google", "password"] as const);
+type KnownAuthProvider = "apple" | "google" | "password";
+
+/**
+ * Login-Anbieter des aktuellen Kontos (einmaliger Backfill fürs Gerät, damit auch
+ * bestehende Nutzer beim Re-Login sehen, womit sie angemeldet waren).
+ */
+export const getMyAuthProviders = query({
+  args: {},
+  returns: v.array(v.union(v.literal("apple"), v.literal("google"), v.literal("password"))),
+  handler: async (ctx) => {
+    const authUserId = await getAuthUserId(ctx);
+    if (!authUserId) return [];
+
+    const accounts = await ctx.db
+      .query("authAccounts")
+      .withIndex("userIdAndProvider", (q) => q.eq("userId", authUserId))
+      .collect();
+
+    const providers: KnownAuthProvider[] = [];
+    for (const account of accounts) {
+      if (KNOWN_AUTH_PROVIDERS.has(account.provider as KnownAuthProvider)) {
+        const provider = account.provider as KnownAuthProvider;
+        if (!providers.includes(provider)) providers.push(provider);
+      }
+    }
+    return providers;
+  },
+});
+
 /**
  * Prüft ob User ein manuelles Rezept erstellen kann
  */

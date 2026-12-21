@@ -5,6 +5,8 @@
 }
 :root:has(.lab-phone) .pt-safe { padding-top: var(--safe-area-inset-top); }
 :root:has(.lab-phone) .pb-safe { padding-bottom: var(--safe-area-inset-bottom); }
+:root:has(.lab-phone) .pt-safe-offset { padding-top: calc(var(--safe-area-inset-top) + 0.75rem); }
+:root:has(.lab-phone) .pb-safe-offset { padding-bottom: calc(var(--safe-area-inset-bottom) + 0.75rem); }
 .lab-status, .lab-home {
   position: fixed;
   inset-inline: 0;

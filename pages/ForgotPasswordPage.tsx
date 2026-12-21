@@ -1,45 +1,48 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ForgotPasswordView } from '../components/auth/ForgotPasswordView';
 import { useAuthActions } from '@convex-dev/auth/react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Input, Button, IconButton, Card, CardContent } from '../components/ui/cookly';
+import { useConvexAuth } from 'convex/react';
+import { useNavigate } from 'react-router-dom';
 import { getUserErrorMessage } from '../utils/userErrors';
 import { logger } from '../utils/logger';
 import { capture } from '../services/analytics';
-
-type Phase = 'email' | 'reset';
+import { getLastAuthInfo, recordLastAuthMethod } from '../utils/lastAuthMethod';
+import { AUTH_CONFIRM_TIMEOUT_MS } from '../utils/authGate';
 
 export const ForgotPasswordPage: React.FC = () => {
   const { signIn } = useAuthActions();
+  const { isAuthenticated } = useConvexAuth();
   const navigate = useNavigate();
+  const lastAuth = useMemo(() => getLastAuthInfo(), []);
 
-  // Phase 1: Email input
-  const [email, setEmail] = useState('');
-
-  // Phase 2: Code and password input
-  const [code, setCode] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-  // UI State
-  const [phase, setPhase] = useState<Phase>('email');
+  const [reset, setReset] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/tabs/categories', { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
+
+  useEffect(() => {
+    if (!loading || isAuthenticated || !reset) return;
+    const timer = window.setTimeout(() => {
+      setLoading(false);
+      setError('Anmeldung konnte nicht bestätigt werden. Bitte versuche es erneut.');
+    }, AUTH_CONFIRM_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [loading, isAuthenticated, reset]);
+
   // Phase 1: Send reset code
-  const handleSendCode = async (e: React.FormEvent) => {
+  const handleSendCode = async (email: string) => {
     capture('password_reset_started');
-    e.preventDefault();
     setLoading(true);
     setError('');
-    setSuccess('');
 
     try {
       await signIn('password', { email, flow: 'reset' });
-      setSuccess('Ein Reset-Code wurde an deine E-Mail gesendet.');
-      setPhase('reset');
+      setReset(true);
     } catch (err: unknown) {
       logger.warn('Auth', 'Send reset code failed', err);
       setError(getUserErrorMessage(err, 'auth-reset'));
@@ -49,9 +52,7 @@ export const ForgotPasswordPage: React.FC = () => {
   };
 
   // Phase 2: Reset password with code
-  const handleResetPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-
+  const handleResetPassword = async (email: string, code: string, password: string, confirmPassword: string) => {
     if (password !== confirmPassword) {
       setError('Die Passwörter stimmen nicht überein.');
       return;
@@ -66,166 +67,31 @@ export const ForgotPasswordPage: React.FC = () => {
     setError('');
 
     try {
-      await signIn('password', { email, code, newPassword: password, flow: 'reset-verification' });
+      const result = await signIn('password', { email, code, newPassword: password, flow: 'reset-verification' });
+      if (!result?.signingIn) {
+        setError('Passwort zurücksetzen hat nicht geklappt. Bitte versuche es erneut.');
+        setLoading(false);
+        return;
+      }
+      recordLastAuthMethod('password', { email });
       capture('password_reset_completed');
-      navigate('/tabs/categories', { replace: true });
+      // Weiterleitung übernimmt der isAuthenticated-Effect, sobald der Server den Token bestätigt.
     } catch (err: unknown) {
       logger.warn('Auth', 'Reset password failed', err);
       setError(getUserErrorMessage(err, 'auth-reset'));
-    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="cookly-page cookly-page--no-nav flex items-center justify-center pt-safe-offset pb-safe-offset">
-      <div className="w-full max-w-md px-4">
-        {/* Logo Header */}
-        <div className="flex justify-center mb-8">
-          <img
-            src="/logo.png"
-            alt="Cookly"
-            className="h-12 w-auto"
-          />
-        </div>
-
-        <Card variant="elevated" className="p-6">
-          <CardContent className="p-0">
-            <h2 className="cookly-text-title mb-2">
-              {phase === 'email' ? 'Passwort vergessen?' : 'Passwort zurücksetzen'}
-            </h2>
-            <p className="cookly-text-caption mb-6">
-              {phase === 'email'
-                ? 'Gib deine E-Mail-Adresse ein, um einen Reset-Code zu erhalten.'
-                : 'Gib den Code aus der E-Mail und dein neues Passwort ein.'}
-            </p>
-
-            {error && (
-              <div className="mb-4 p-3 bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg text-sm whitespace-pre-wrap">
-                {error}
-              </div>
-            )}
-
-            {success && (
-              <div className="mb-4 p-3 bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 rounded-lg text-sm whitespace-pre-wrap">
-                {success}
-              </div>
-            )}
-
-            {phase === 'email' ? (
-              // Phase 1: Email Input
-              <form onSubmit={handleSendCode} className="space-y-4">
-                <Input
-                  type="email"
-                  label="E-Mail"
-                  icon="mail"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  placeholder="deine@email.de"
-                />
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  loading={loading}
-                  className="mt-6"
-                >
-                  {loading ? 'Wird gesendet...' : 'Reset-Code senden'}
-                </Button>
-              </form>
-            ) : (
-              // Phase 2: Code and Password Input
-              <form onSubmit={handleResetPassword} className="space-y-4">
-                <Input
-                  type="text"
-                  label="Reset-Code"
-                  icon="key"
-                  autoCapitalize="characters"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  required
-                  placeholder="XXXXXX"
-                  helper="Gib den 6-stelligen Code aus der E-Mail ein"
-                />
-
-                <div className="relative">
-                  <Input
-                    type={showPassword ? 'text' : 'password'}
-                    label="Neues Passwort"
-                    icon="lock"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    placeholder="••••••••"
-                    className="pr-12"
-                    helper="Mindestens 8 Zeichen"
-                  />
-                  <div className="absolute right-2 top-[calc(50%+10px)] -translate-y-1/2">
-                    <IconButton
-                      icon={showPassword ? 'visibility_off' : 'visibility'}
-                      variant="default"
-                      size="sm"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
-                    />
-                  </div>
-                </div>
-
-                <div className="relative">
-                  <Input
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    label="Passwort bestätigen"
-                    icon="lock"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    required
-                    placeholder="••••••••"
-                    className="pr-12"
-                  />
-                  <div className="absolute right-2 top-[calc(50%+10px)] -translate-y-1/2">
-                    <IconButton
-                      icon={showConfirmPassword ? 'visibility_off' : 'visibility'}
-                      variant="default"
-                      size="sm"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      aria-label={showConfirmPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
-                    />
-                  </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  loading={loading}
-                  className="mt-6"
-                >
-                  {loading ? 'Wird zurückgesetzt...' : 'Passwort zurücksetzen'}
-                </Button>
-              </form>
-            )}
-
-            <div className="mt-6 text-center">
-              <Link
-                to="/sign-in"
-                className="text-sm font-medium text-[hsl(146,17%,74%)] hover:underline"
-              >
-                Zurück zum Login
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+    <ForgotPasswordView
+      lastAuth={lastAuth}
+      error={error}
+      loading={loading}
+      reset={reset}
+      onSendCode={handleSendCode}
+      onResetPassword={handleResetPassword}
+    />
   );
 };
 

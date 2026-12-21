@@ -7,8 +7,16 @@ import { Apple } from "./appleAuth";
 import { duplicateEmailCandidates } from "./lib/authEmail";
 import { ResendOTPPasswordReset } from "./passwordReset";
 
+export const SESSION_DURATION_MS = 10 * 365 * 24 * 60 * 60 * 1000;
+
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [Password({ reset: ResendOTPPasswordReset }), Google, Apple],
+  // Alltags-App ohne automatischen Rauswurf nach 30 Tagen (Default in @convex-dev/auth).
+  // Abmelden, Passwort-Reset und Kontolöschung beenden Sessions weiterhin sofort.
+  session: {
+    totalDurationMs: SESSION_DURATION_MS,
+    inactiveDurationMs: SESSION_DURATION_MS,
+  },
   callbacks: {
     async afterUserCreatedOrUpdated(ctx, { userId, existingUserId, provider, profile }) {
       // Convex Auth hat gerade die Profildaten des Anbieters übernommen: selbst gewählten Namen behalten.

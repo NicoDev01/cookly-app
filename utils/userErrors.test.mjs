@@ -8,7 +8,18 @@ test('strips Convex wrapper noise before matching the actual auth error', () => 
   );
 
   assert.equal(stripErrorNoise(error), 'InvalidSecret');
-  assert.equal(getUserErrorMessage(error, 'auth-signin'), 'E-Mail oder Passwort ist falsch.');
+  assert.equal(
+    getUserErrorMessage(error, 'auth-signin'),
+    'E-Mail oder Passwort ist falsch. Hast du dich vielleicht mit Apple oder Google angemeldet?'
+  );
+});
+
+test('maps reset for missing password account to an Apple/Google hint', () => {
+  const error = new Error('[CONVEX A(auth:signIn)] Server Error: Uncaught Error: InvalidAccountId');
+  assert.equal(
+    getUserErrorMessage(error, 'auth-reset'),
+    'Für diese E-Mail gibt es kein Passwort-Konto. Hast du dich mit Apple oder Google angemeldet?'
+  );
 });
 
 test('maps duplicate signup/account errors to a sign-in hint', () => {

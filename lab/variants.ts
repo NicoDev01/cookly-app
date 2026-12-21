@@ -11,6 +11,7 @@ import ImportV0 from './import/v0/ImportV0';
 import AddV0 from './add/v0/AddV0';
 import AddBackdrop from './add/shared/AddBackdrop';
 import CategoriesV0 from './categories/v0/CategoriesV0';
+import LoginV0 from './login/v0/LoginV0';
 
 export type LabVariant = {
   id: string;
@@ -151,6 +152,24 @@ export const LAB_SCREENS: LabScreenDef[] = [
     background: 'bg-background-light dark:bg-background-dark',
     variants: [
       { id: 'v0', title: 'Original', note: 'Markup aus pages/CategoriesPage (15.11.2026) mit Testdaten statt Convex.', Component: CategoriesV0 },
+    ],
+  },
+  {
+    id: 'login',
+    title: 'Login',
+    background: 'bg-[#f9fafb] dark:bg-[#1f2937]',
+    states: [
+      { label: 'Anmelden · Zuletzt Apple', search: '' },
+      { label: 'Anmelden · Zuletzt Google', search: '?screen=signin&last=google' },
+      { label: 'Anmelden · Zuletzt E-Mail', search: '?screen=signin&last=password' },
+      { label: 'Anmelden · Neues Gerät', search: '?screen=signin&last=none' },
+      { label: 'Passwort vergessen · Zuletzt Apple', search: '?screen=forgot&last=apple' },
+      { label: 'Passwort vergessen · Neues Gerät', search: '?screen=forgot&last=none' },
+      { label: 'Registrieren · Zuletzt Apple', search: '?screen=signup&last=apple' },
+      { label: 'Registrieren · Neues Gerät', search: '?screen=signup&last=none' },
+    ],
+    variants: [
+      { id: 'v0', title: 'Standard', note: 'Aktuelle Anmeldung mit „Zuletzt genutzt“-Pille und Kontohinweisen bei Passwort vergessen und Registrieren.', Component: LoginV0 },
     ],
   },
 ];

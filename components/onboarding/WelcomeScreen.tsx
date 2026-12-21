@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useAuthToken } from '@convex-dev/auth/react';
 import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
@@ -6,6 +7,7 @@ import { api } from '../../convex/_generated/api';
 import { logger } from '../../utils/logger';
 import { capture } from '../../services/analytics';
 import { ensureNotificationPermission } from '../../utils/notifications';
+import { AUTH_CONFIRM_TIMEOUT_MS, authGate } from '../../utils/authGate';
 import { OnboardingFlow, QUESTION_STEPS, type StepId } from './OnboardingFlow';
 import { clearAnswers, loadAnswers, loggedOutHome, type OnboardingAnswers } from './onboardingData';
 
@@ -17,6 +19,8 @@ import { clearAnswers, loadAnswers, loggedOutHome, type OnboardingAnswers } from
 export const WelcomeScreen: React.FC = () => {
   const navigate = useNavigate();
   const { isLoading, isAuthenticated } = useConvexAuth();
+  const hasToken = useAuthToken() !== null;
+  const [authTimedOut, setAuthTimedOut] = useState(false);
   const updateOnboarding = useMutation(api.users.updateOnboarding);
   const completeOnboarding = useMutation(api.users.completeOnboarding);
   const createUser = useMutation(api.users.createOrSyncUser);
@@ -85,8 +89,20 @@ export const WelcomeScreen: React.FC = () => {
     }
   };
 
-  if (isLoading) return null;
-  if (!isAuthenticated) return <Navigate to={loggedOutHome()} replace />;
+  useEffect(() => {
+    if (isAuthenticated || !hasToken) {
+      setAuthTimedOut(false);
+      return;
+    }
+    if (isLoading) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const timer = window.setTimeout(() => setAuthTimedOut(true), AUTH_CONFIRM_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [isLoading, isAuthenticated, hasToken]);
+
+  const gate = authGate({ isLoading, isAuthenticated, hasToken, timedOut: authTimedOut });
+  if (gate === 'wait') return null;
+  if (gate === 'out') return <Navigate to={loggedOutHome()} replace />;
   if (currentUser?.onboardingCompleted) return <Navigate to="/tabs/categories" replace />;
   if (!steps) return null;
 

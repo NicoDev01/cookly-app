@@ -8,13 +8,19 @@ import { duplicateEmailCandidates } from '../convex/lib/authEmail.ts';
 test('maps invalid account ids to a neutral credential error', () => {
   const error = new Error('[CONVEX A(auth:signIn)] Server Error\nUncaught Error: InvalidAccountId');
 
-  assert.equal(getPasswordSignInErrorMessage(error), 'E-Mail oder Passwort ist falsch.');
+  assert.equal(
+    getPasswordSignInErrorMessage(error),
+    'E-Mail oder Passwort ist falsch. Hast du dich vielleicht mit Apple oder Google angemeldet?',
+  );
 });
 
 test('maps invalid passwords to the same neutral credential error', () => {
   const error = new Error('InvalidSecret');
 
-  assert.equal(getPasswordSignInErrorMessage(error), 'E-Mail oder Passwort ist falsch.');
+  assert.equal(
+    getPasswordSignInErrorMessage(error),
+    'E-Mail oder Passwort ist falsch. Hast du dich vielleicht mit Apple oder Google angemeldet?',
+  );
 });
 
 test('maps sign-in rate limiting to an actionable message', () => {

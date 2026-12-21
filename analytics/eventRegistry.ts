@@ -3,7 +3,7 @@ export const EVENT_NAMES = [
   "signup_viewed", "signup_started", "signup_method_selected", "signup_submitted",
   "verification_sent", "verification_completed", "signup_completed",
   "signin_started", "signin_succeeded", "signin_failed",
-  "password_reset_started", "password_reset_completed", "logout",
+  "password_reset_started", "password_reset_completed", "logout", "session_ended",
   "onboarding_started", "onboarding_step_viewed", "onboarding_goal_selected",
   "onboarding_completed", "onboarding_abandoned", "first_action_prompted", "first_action_started",
   "screen_viewed", "screen_left", "navigation_used", "tab_selected",

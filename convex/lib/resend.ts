@@ -33,4 +33,5 @@ export async function sendResendEmail(mail: ResendMail) {
     }),
   });
   if (!response.ok) throw new Error(`Resend ${response.status}: ${(await response.text()).slice(0, 300)}`);
+  return (await response.json().catch(() => ({}))) as { id?: string };
 }

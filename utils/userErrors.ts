@@ -16,7 +16,8 @@ type StructuredError = {
   message?: string;
 };
 
-const INVALID_CREDENTIALS_MESSAGE = 'E-Mail oder Passwort ist falsch.';
+const INVALID_CREDENTIALS_MESSAGE = 'E-Mail oder Passwort ist falsch. Hast du dich vielleicht mit Apple oder Google angemeldet?';
+const RESET_NO_PASSWORD_ACCOUNT_MESSAGE = 'Für diese E-Mail gibt es kein Passwort-Konto. Hast du dich mit Apple oder Google angemeldet?';
 const RATE_LIMIT_MESSAGE = 'Zu viele fehlgeschlagene Anmeldeversuche. Bitte warte kurz und versuche es erneut.';
 const NETWORK_MESSAGE = 'Keine Verbindung. Prüfe dein Internet und versuche es erneut.';
 const DUPLICATE_SIGNUP_MESSAGE = 'Mit dieser E-Mail gibt es bereits ein Konto. Bitte melde dich stattdessen an (z. B. mit Google, Apple oder deinem Passwort).';
@@ -127,6 +128,10 @@ export const getUserErrorMessage = (error: unknown, context: UserErrorContext = 
 
   if (context === 'auth-signup' && includesAny(text, ['invalidaccountid', 'already exists', 'account already', 'already registered'])) {
     return DUPLICATE_SIGNUP_MESSAGE;
+  }
+
+  if (context === 'auth-reset' && text.includes('invalidaccountid')) {
+    return RESET_NO_PASSWORD_ACCOUNT_MESSAGE;
   }
 
   if (context === 'auth-reset' && includesAny(text, ['invalid code', 'invalid verification', 'expired', 'verification code', 'reset code'])) {

@@ -20,6 +20,7 @@ import { resetAnalyticsIdentity } from "../services/analytics";
 import { ensureNotificationPermission } from "../utils/notifications";
 import { forgetAccountOnDevice } from "../components/onboarding/onboardingData";
 import { clearShareToken, revokeShareToken } from "../services/shareAuth";
+import { markIntentionalSignOut } from "../utils/authGate";
 
 export const ProfilePage: React.FC = () => {
   const { signOut } = useAuthActions();
@@ -67,6 +68,7 @@ export const ProfilePage: React.FC = () => {
   const subscriptionEndDate = endMs ? new Date(endMs) : null;
 
   const handleSignOut = async () => {
+    markIntentionalSignOut();
     resetAnalyticsIdentity();
     await revokeShareToken(revokeShareTokenMutation);
     await signOut();
@@ -140,6 +142,7 @@ export const ProfilePage: React.FC = () => {
       await requestAccountDeletion({ requestId: deletionRequestIdRef.current });
       clearCache();
       clearLogs();
+      markIntentionalSignOut();
       resetAnalyticsIdentity();
       forgetAccountOnDevice();
       await clearShareToken();

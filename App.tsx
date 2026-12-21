@@ -9,7 +9,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { LocalNotifications, LocalNotificationActionPerformed } from '@capacitor/local-notifications';
 import { useNavigate, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useConvexAuth, useQuery, useMutation } from 'convex/react';
-import { useAuthActions } from '@convex-dev/auth/react';
+import { useAuthActions, useAuthToken } from '@convex-dev/auth/react';
 import { api } from './convex/_generated/api';
 import { initDeepLinkHandler, removeDeepLinkHandler } from './services/deepLinkHandler';
 import { useBackButton } from './hooks/useBackButton';
@@ -26,6 +26,10 @@ import { createNotificationChannel } from './utils/notifications';
 import { logger } from './utils/logger';
 import { waitForFonts } from './utils/fontsReady';
 import { revealFocusedInput } from './utils/revealFocusedInput';
+import { rootRedirectTarget } from './utils/rootRedirect';
+import { AUTH_CONFIRM_TIMEOUT_MS, authGate, consumeIntentionalSignOut, safeReturnPath } from './utils/authGate';
+import { getLastAuthInfo, recordLastAuthMethod, syncUserAuthMethods } from './utils/lastAuthMethod';
+import { capture } from './services/analytics';
 
 /** Dauer der iOS-Tastatur-Animation; gleicher Wert wie --keyboard-transition in index.css. */
 const KEYBOARD_ANIMATION_MS = 250;
@@ -69,13 +73,20 @@ const AuthCallbackPage: React.FC = () => {
     const code = params.get('code');
 
     if (!code) {
-      navigate('/welcome', { replace: true });
+      navigate(loggedOutHome(), { replace: true });
       return;
     }
 
-    // Convex Auth: code gegen Session tauschen
+    // Convex Auth: code gegen Session tauschen; Weiterleitung übernimmt der isAuthenticated-Effect
+    // sobald der Server den Token bestätigt hat (vermeidet Rücksprung auf /sign-in).
     signIn('google', { code })
-      .then(() => navigate('/tabs/categories', { replace: true }))
+      .then((result) => {
+        if (!result?.signingIn) {
+          navigate('/sign-in', { replace: true });
+          return;
+        }
+        recordLastAuthMethod('google');
+      })
       .catch((err) => {
         logger.error('Auth', 'OAuth code exchange failed', err);
         navigate('/sign-in', { replace: true });
@@ -94,35 +105,94 @@ const AuthCallbackPage: React.FC = () => {
 
 const RootRedirect: React.FC = () => {
   const { isLoading, isAuthenticated } = useConvexAuth();
+  const hasToken = useAuthToken() !== null;
+  const [hasCachedSession] = useState(() => hasStoredAuthToken() && !!getCachedUser());
+  const [timedOut, setTimedOut] = useState(false);
 
-  if (isLoading) return null;
-  if (isAuthenticated) return <Navigate to="/tabs/categories" replace />;
+  useEffect(() => {
+    if (isAuthenticated || !hasToken || isLoading || hasCachedSession) {
+      setTimedOut(false);
+      return;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const timer = window.setTimeout(() => setTimedOut(true), AUTH_CONFIRM_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [isLoading, isAuthenticated, hasToken, hasCachedSession]);
+
+  const target = rootRedirectTarget({ isLoading, isAuthenticated, hasCachedSession, hasToken: hasToken && !timedOut });
+  if (target === 'wait') return null;
+  if (target === 'tabs') return <Navigate to="/tabs/categories" replace />;
   return <Navigate to={loggedOutHome()} replace />;
 };
 
 const ProtectedLayout: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isLoading, isAuthenticated } = useConvexAuth();
+  const { signOut } = useAuthActions();
+  const hasToken = useAuthToken() !== null;
   const currentUser = useQuery(api.users.getCurrentUser);
   const createUser = useMutation(api.users.createOrSyncUser);
   const [hasTriedSync, setHasTriedSync] = useState(false);
+  const [authTimedOut, setAuthTimedOut] = useState(false);
   // Kaltstart/offline: mit dem zuletzt bekannten Nutzer sofort rendern, solange Convex den Login noch prüft.
   const [cachedUser] = useState(() => (hasStoredAuthToken() ? getCachedUser<NonNullable<typeof currentUser>>() : undefined));
+  const hadSessionRef = useRef(Boolean(cachedUser));
+  if (isAuthenticated) hadSessionRef.current = true;
+
+  // Sicherheitsnetz: Liegt ein frischer Token vor, bestätigt ihn der Server online aber nicht,
+  // nach AUTH_CONFIRM_TIMEOUT_MS sauber abmelden statt ewig zu warten.
+  useEffect(() => {
+    if (isAuthenticated || !hasToken) {
+      setAuthTimedOut(false);
+      return;
+    }
+    if (isLoading) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const timer = window.setTimeout(() => {
+      setAuthTimedOut(true);
+      void signOut();
+    }, AUTH_CONFIRM_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [isLoading, isAuthenticated, hasToken, signOut]);
+
+  const gate = authGate({ isLoading, isAuthenticated, hasToken, timedOut: authTimedOut });
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      clearOfflineCache();
-      void clearShareToken();
-      navigate(loggedOutHome(), { replace: true });
+    if (gate !== 'out') return;
+    const intentional = consumeIntentionalSignOut();
+    if (hadSessionRef.current && !intentional) {
+      capture('session_ended', { result: authTimedOut ? 'confirm_timeout' : 'server_rejected' });
     }
-  }, [isLoading, isAuthenticated, navigate]);
+    hadSessionRef.current = false;
+    clearOfflineCache();
+    void clearShareToken();
+    const target = loggedOutHome();
+    const from = safeReturnPath(`${location.pathname}${location.search}`, '');
+    navigate(target, {
+      replace: true,
+      ...(target === '/sign-in' && from && from !== '/tabs/categories' ? { state: { from } } : {}),
+    });
+  }, [gate, authTimedOut, location.pathname, location.search, navigate]);
+
+  // Einmaliger Backfill des Login-Anbieters pro Konto fürs Gerät (danach "skip", 0 Dauer-Abo).
+  const [syncedAuthUserId, setSyncedAuthUserId] = useState<string | null>(() => getLastAuthInfo()?.userId ?? null);
+  const currentUserId = currentUser?._id;
+  const needsAuthBackfill = isAuthenticated && !!currentUserId && syncedAuthUserId !== currentUserId;
+  const myAuthProviders = useQuery(api.users.getMyAuthProviders, needsAuthBackfill ? {} : 'skip');
+  useEffect(() => {
+    if (!currentUserId || myAuthProviders === undefined) return;
+    if (myAuthProviders.length) {
+      syncUserAuthMethods(currentUserId, myAuthProviders, currentUser?.email);
+    }
+    setSyncedAuthUserId(currentUserId);
+  }, [currentUserId, currentUser?.email, myAuthProviders]);
 
   useEffect(() => {
     if (currentUser) rememberUser(currentUser);
   }, [currentUser]);
   // Import-Zugang für das Teilen-Overlay (nur iOS): pro Konto und Gerät, erneuert nach 30 Tagen.
   const issueShareToken = useMutation(api.shareTokens.issue);
-  const currentUserId = currentUser?._id;
   useEffect(() => {
     if (currentUserId) void ensureShareToken(currentUserId, issueShareToken);
   }, [currentUserId, issueShareToken]);
@@ -145,8 +215,8 @@ const ProtectedLayout: React.FC = () => {
   }, [isLoading, isAuthenticated, currentUser, hasTriedSync, createUser]);
 
   // Der Server gewinnt: Sobald er antwortet (auch "abgemeldet" oder "kein Nutzer"), zählt nur noch seine Antwort.
-  const user = currentUser === undefined && (isLoading || isAuthenticated) ? cachedUser : currentUser;
-  if ((!isLoading && !isAuthenticated) || !user) {
+  const user = currentUser === undefined && gate !== 'out' ? cachedUser : currentUser;
+  if (gate === 'out' || !user) {
     return null;
   }
 

@@ -64,6 +64,7 @@ import type * as recipeThumbnailsNode from "../recipeThumbnailsNode.js";
 import type * as recipes from "../recipes.js";
 import type * as remoteImages from "../remoteImages.js";
 import type * as revenuecat from "../revenuecat.js";
+import type * as sessionMaintenance from "../sessionMaintenance.js";
 import type * as shareTokens from "../shareTokens.js";
 import type * as shopping from "../shopping.js";
 import type * as socialImport from "../socialImport.js";
@@ -141,6 +142,7 @@ declare const fullApi: ApiFromModules<{
   recipes: typeof recipes;
   remoteImages: typeof remoteImages;
   revenuecat: typeof revenuecat;
+  sessionMaintenance: typeof sessionMaintenance;
   shareTokens: typeof shareTokens;
   shopping: typeof shopping;
   socialImport: typeof socialImport;
