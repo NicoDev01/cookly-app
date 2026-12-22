@@ -4,9 +4,15 @@
  */
 export const RECIPE_THUMBNAIL_WIDTH = 520;
 
+/**
+ * Bis zu 20 % Hochskalieren sieht man bei Fotos in Kachelgröße nicht. Ohne diese Spanne luden große
+ * 3x-Handys (430/440 pt, Kachel 549–564 px) im Favoriten-Raster für jedes Rezept das Original.
+ */
+const THUMBNAIL_UPSCALE_TOLERANCE = 1.2;
+
 /** Vorschaubild nehmen, wenn es für die angezeigte Größe scharf genug ist, sonst das Original. */
 export const pickRecipeImage = (image: string, thumbnail: string | undefined, cssWidth: number, pixelRatio: number) =>
-  thumbnail && cssWidth > 0 && cssWidth * pixelRatio <= RECIPE_THUMBNAIL_WIDTH ? thumbnail : image;
+  thumbnail && cssWidth > 0 && cssWidth * pixelRatio <= RECIPE_THUMBNAIL_WIDTH * THUMBNAIL_UPSCALE_TOLERANCE ? thumbnail : image;
 
 /**
  * Unsplash-Bilder (Platzhalter für Rezepte ohne Foto) liefert der CDN in jeder Breite;

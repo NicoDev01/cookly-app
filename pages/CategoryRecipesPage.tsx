@@ -8,6 +8,7 @@ import { Id } from "../convex/_generated/dataModel";
 import ImageWithBlurhash from '../components/ImageWithBlurhash';
 import { IconButton } from '../components/ui/cookly/IconButton';
 import { prefetchRecipePage } from '../prefetch';
+import { sizedImageUrl } from '../utils/imageUrl';
 
 
 interface CategoryRecipesPageProps {
@@ -142,10 +143,12 @@ const CategoryRecipesPage: React.FC<CategoryRecipesPageProps> = ({ category: pro
     });
   }, []);
 
+  // Dieselbe URL wie das Titelbild der Rezeptseite (RecipeHero), sonst lädt der Tipp ein zweites, größeres Bild.
   const warmImage = React.useCallback((url?: string) => {
     if (!url) return;
     const img = new Image();
-    img.src = url;
+    img.referrerPolicy = 'no-referrer';
+    img.src = sizedImageUrl(url, window.innerWidth, window.devicePixelRatio || 1);
   }, []);
 
   const handlePointerDown = (e: React.PointerEvent, recipeId: Id<"recipes">) => {

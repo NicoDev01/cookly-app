@@ -111,7 +111,7 @@ const RecipeSlideContent = React.memo(({
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-b from-transparent to-white" />
         </div>
 
-        <div className="relative z-20 -mt-3 mx-2 mb-2 flex-1 p-6 rounded-3xl glassmorphism bg-white/60 backdrop-blur-xl shadow-neo-light-convex border border-gray-100 md:mx-auto md:max-w-2xl lg:max-w-3xl">
+        <div className="relative z-20 -mt-3 mx-2 mb-2 flex-1 p-6 rounded-3xl bg-white shadow-neo-light-convex border border-gray-100 md:mx-auto md:max-w-2xl lg:max-w-3xl">
           <div className="space-y-3 animate-pulse">
             <div className="h-7 w-2/3 rounded-lg bg-gray-200" />
             <div className="h-4 w-1/3 rounded bg-gray-200" />
@@ -131,7 +131,7 @@ const RecipeSlideContent = React.memo(({
         onEdit={() => onEdit(recipe)}
         onDelete={() => onDelete(recipe._id)}
       />
-      <div className="relative z-20 -mt-3 mx-2 mb-2 flex-1 p-6 rounded-3xl glassmorphism bg-white/60 backdrop-blur-xl shadow-neo-light-convex border border-gray-100 md:mx-auto md:max-w-2xl lg:max-w-3xl">
+      <div className="relative z-20 -mt-3 mx-2 mb-2 flex-1 p-6 rounded-3xl bg-white shadow-neo-light-convex border border-gray-100 md:mx-auto md:max-w-2xl lg:max-w-3xl">
         <RecipeMeta
           recipe={recipe}
           selectedPortions={portions}

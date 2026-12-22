@@ -273,6 +273,14 @@
   width: 100%;
 }
 
+/* Die Fläche ist deckend (--menu-background), ein Hintergrund-Filter darunter bleibt unsichtbar.
+ * Er kostete trotzdem bei jedem Scroll-Frame GPU-Zeit, auf Android sogar als SVG-Verzerrung. */
+.app-nav .nimbus-nav[data-refract] .nimbus-glass,
+.app-nav .nimbus-nav .nimbus-glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* Gleiche Breiten halten den Tropfen mittig. */
 .app-nav .nimbus-item {
   min-width: 0;

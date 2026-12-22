@@ -1,4 +1,4 @@
-import React, { createContext, useContext, ReactNode, useRef } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, ReactNode, useRef } from 'react';
 import { useQuery } from 'convex/react';
 import { clearOfflineCache, readOfflineCache, writeOfflineCache } from '../services/offlineCache';
 
@@ -25,7 +25,8 @@ const QueryCacheContext = createContext<QueryCacheContextValue | undefined>(unde
 export const QueryCacheProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const cacheRef = useRef<Record<string, { data: any; timestamp: number }>>({});
 
-  const getCache = (key: string): any | undefined => {
+  // Stabile Funktionen: Sonst lief der Effekt in useCachedQuery bei jedem App-Render erneut und schrieb alle Listen wieder in den localStorage.
+  const getCache = useCallback((key: string): any | undefined => {
     const entry = cacheRef.current[key];
     if (!entry) return undefined;
 
@@ -39,26 +40,28 @@ export const QueryCacheProvider: React.FC<{ children: ReactNode }> = ({ children
     }
 
     return entry.data;
-  };
+  }, []);
 
-  const setCache = (key: string, value: any) => {
+  const setCache = useCallback((key: string, value: any) => {
     cacheRef.current[key] = {
       data: value,
       timestamp: Date.now(),
     };
-  };
+  }, []);
 
-  const clearCache = (key?: string) => {
+  const clearCache = useCallback((key?: string) => {
     if (key) {
       delete cacheRef.current[key];
     } else {
       cacheRef.current = {};
       clearOfflineCache();
     }
-  };
+  }, []);
+
+  const value = useMemo(() => ({ getCache, setCache, clearCache }), [getCache, setCache, clearCache]);
 
   return (
-    <QueryCacheContext.Provider value={{ getCache, setCache, clearCache }}>
+    <QueryCacheContext.Provider value={value}>
       {children}
     </QueryCacheContext.Provider>
   );

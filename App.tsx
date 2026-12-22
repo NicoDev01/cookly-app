@@ -400,7 +400,6 @@ const App: React.FC = () => {
 
   const shouldFetchCategories = isAuthenticated && !!currentUser;
   useQuery(api.categories.getCategoriesWithStats, shouldFetchCategories ? {} : "skip");
-  useQuery(api.categories.list, shouldFetchCategories ? {} : "skip");
 
   const splashHiddenRef = useRef(false);
   // Angemeldet und Daten vom letzten Start auf dem Gerät: Splash nicht aufs Netz warten lassen (Audit M6).

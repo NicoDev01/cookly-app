@@ -388,7 +388,6 @@ const MealPlanModal: React.FC<MealPlanModalProps> = ({
                             blurhash={recipe.imageBlurhash}
                             alt={recipe.title}
                             className="w-full h-full object-cover"
-                            forceLoad={true}
                           />
                         ) : (
                           <div className="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">

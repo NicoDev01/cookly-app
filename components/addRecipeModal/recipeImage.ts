@@ -26,8 +26,13 @@ export const compressImage = async (
   canvas.width = targetWidth;
   canvas.height = targetHeight;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas nicht verfügbar");
-  ctx.drawImage(bitmap, 0, 0, targetWidth, targetHeight);
+  try {
+    if (!ctx) throw new Error("Canvas nicht verfügbar");
+    ctx.drawImage(bitmap, 0, 0, targetWidth, targetHeight);
+  } finally {
+    // Ein 12-MP-Foto hält sonst rund 48 MB, bis der Garbage Collector es irgendwann freigibt.
+    bitmap.close();
+  }
 
   const blob: Blob | null = await new Promise((resolve) =>
     canvas.toBlob(resolve, format, quality)

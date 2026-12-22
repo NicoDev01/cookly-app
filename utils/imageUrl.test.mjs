@@ -24,3 +24,10 @@ test('pickRecipeImage uses the thumbnail only where it stays sharp', () => {
   assert.equal(pickRecipeImage('orig', undefined, 64, 3), 'orig');
   assert.equal(pickRecipeImage('orig', 'thumb', 0, 3), 'orig', 'unknown size keeps the original');
 });
+
+test('pickRecipeImage keeps the thumbnail for the favorites grid on large 3x phones', () => {
+  // Rasterkachel = (Breite − 2 × 24 px Rand − 16 px Abstand) / 2: 430 pt → 183, 440 pt → 188.
+  assert.equal(pickRecipeImage('orig', 'thumb', 183, 3), 'thumb', 'iPhone Plus / Pro Max (430 pt)');
+  assert.equal(pickRecipeImage('orig', 'thumb', 188, 3), 'thumb', 'iPhone 16/17 Pro Max (440 pt)');
+  assert.equal(pickRecipeImage('orig', 'thumb', 174, 3.5), 'thumb', 'Android 412 dp at 3.5x');
+});
