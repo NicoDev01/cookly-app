@@ -4,6 +4,12 @@
 ## [Unreleased]
 
 
+## [1.6.0] - 22.12.2026 (Build 58, TestFlight)
+
+### Weihnachtsgeschenk
+- Free-Nutzer sehen bis Sonntag, 27.12.2026, einmal ein Geschenk. Wer es öffnet, bekommt 3 zusätzliche Importe. Wer es wegklickt, sieht es nicht wieder.
+
+
 ## [1.6.0] - 22.12.2026 (Build 57, TestFlight)
 
 ### Teilen auf dem iPhone
