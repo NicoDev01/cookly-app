@@ -2,16 +2,25 @@ import type React from 'react';
 import type { Recipe } from '../types';
 import RecipeV0 from './recipe/v0/RecipeV0';
 import RecipeV1 from './recipe/v1/RecipeV1';
+import RecipeV2 from './recipe/v2/RecipeV2';
 import FavoritesV0 from './favorites/v0/FavoritesV0';
+import FavoritesV1 from './favorites/v1/FavoritesV1';
 import WeeklyV0 from './weekly/v0/WeeklyV0';
+import WeeklyV1 from './weekly/v1/WeeklyV1';
 import ShoppingV0 from './shopping/v0/ShoppingV0';
+import ShoppingV1 from './shopping/v1/ShoppingV1';
 import ProfileV0 from './profile/v0/ProfileV0';
 import SubscribeV0 from './subscribe/v0/SubscribeV0';
 import ImportV0 from './import/v0/ImportV0';
 import AddV0 from './add/v0/AddV0';
 import AddBackdrop from './add/shared/AddBackdrop';
+import SocialV0 from './social/v0/SocialV0';
+import { OverlayCard, OverlaySystem } from './overlay/OverlayDemo';
 import CategoriesV0 from './categories/v0/CategoriesV0';
 import LoginV0 from './login/v0/LoginV0';
+import OnboardingPreview from './onboarding/OnboardingPreview';
+import { UpdateBanner, UpdateReady, UpdateSheet } from './update/UpdatePreview';
+import { RequiredBell, RequiredHello, RequiredPro, RequiredSetup } from './update/RequiredUpdatePreview';
 
 export type LabVariant = {
   id: string;
@@ -67,6 +76,7 @@ export const LAB_SCREENS: LabScreenDef[] = [
     variants: [
       { id: 'v0', title: 'Original', note: ORIGINAL, Component: RecipeV0 },
       { id: 'v1', title: 'Arbeitsstand', note: WORKING, Component: RecipeV1 },
+      { id: 'v2', title: 'Quelle im Bild', note: 'Wie v1, aber die Quelle sitzt als Pille unten links im Bild (Plattform + Name + Pfeil); Meta-Zeile nur noch Portionen und Kochmodus.', Component: RecipeV2 },
     ],
   },
   {
@@ -83,6 +93,7 @@ export const LAB_SCREENS: LabScreenDef[] = [
     background: 'bg-background-light dark:bg-background-dark',
     variants: [
       { id: 'v0', title: 'Original', note: 'Die echte App-Ansicht mit Testdaten. Nicht verändern.', Component: FavoritesV0 },
+      { id: 'v1', title: 'Arbeitsstand', note: 'Stand der neuen v0 (10.11.2026), hier bauen wir weiter.', Component: FavoritesV1 },
     ],
   },
   {
@@ -91,6 +102,7 @@ export const LAB_SCREENS: LabScreenDef[] = [
     background: 'bg-background-light dark:bg-background-dark',
     variants: [
       { id: 'v0', title: 'Original', note: 'Die echte App-Ansicht mit Testdaten. Nicht verändern.', Component: WeeklyV0 },
+      { id: 'v1', title: 'Arbeitsstand', note: 'Stand der neuen v0 (09.11.2026), hier bauen wir weiter.', Component: WeeklyV1 },
     ],
   },
   {
@@ -99,6 +111,7 @@ export const LAB_SCREENS: LabScreenDef[] = [
     background: 'bg-background-light dark:bg-background-dark',
     variants: [
       { id: 'v0', title: 'Original', note: 'Die echte App-Ansicht mit Testdaten. Nicht verändern.', Component: ShoppingV0 },
+      { id: 'v1', title: 'Arbeitsstand', note: 'Stand der neuen v0 (09.11.2026), hier bauen wir weiter.', Component: ShoppingV1 },
     ],
   },
   {
@@ -147,6 +160,37 @@ export const LAB_SCREENS: LabScreenDef[] = [
     ],
   },
   {
+    id: 'social',
+    title: 'Teilen-Wege',
+    background: 'bg-black',
+    states: [
+      { label: 'Instagram', search: '?p=instagram' },
+      { label: 'TikTok', search: '?p=tiktok' },
+      { label: 'Facebook', search: '?p=facebook' },
+      { label: 'Teilen-Blatt', search: '?p=instagram&layer=system' },
+    ],
+    variants: [
+      { id: 'v0', title: 'Original', note: 'Ein Teilen-Weg aus components/addRecipe/shareDemo als ganzer Bildschirm (für Standbilder und Filme).', Component: SocialV0 },
+    ],
+  },
+  {
+    id: 'overlay',
+    title: 'Import-Overlay (iOS)',
+    background: 'bg-black',
+    states: [
+      { label: 'TikTok (≈4,5 s)', search: '' },
+      { label: 'Instagram (≈5 s)', search: '?s=instagram' },
+      { label: 'Langsam (12 s)', search: '?s=slow' },
+      { label: 'Schon vorhanden', search: '?s=dup' },
+      { label: 'Kein Rezept', search: '?s=error' },
+      { label: 'Limit erreicht', search: '?s=limit' },
+    ],
+    variants: [
+      { id: 'a', title: 'Eigene Karte (Ziel)', note: 'Halbe Höhe, Inhalt wie die Import-Ansicht, speichert ohne Bestätigen, „Bearbeiten“ öffnet das Rezept in Cookly. Wischen, X oder Tipp daneben schließt. Vollbild-Modus der Extension, auf iOS 26 erst im Spike prüfen.', Component: OverlayCard },
+      { id: 'b', title: 'System-Sheet (Rückfall)', note: 'Standard von iOS: fast volle Höhe, TikTok dahinter verkleinert. Sicher, aber weniger vom Video sichtbar.', Component: OverlaySystem },
+    ],
+  },
+  {
     id: 'categories',
     title: 'Kategorien',
     background: 'bg-background-light dark:bg-background-dark',
@@ -170,6 +214,43 @@ export const LAB_SCREENS: LabScreenDef[] = [
     ],
     variants: [
       { id: 'v0', title: 'Standard', note: 'Aktuelle Anmeldung mit „Zuletzt genutzt“-Pille und Kontohinweisen bei Passwort vergessen und Registrieren.', Component: LoginV0 },
+    ],
+  },
+  {
+    id: 'onboarding',
+    title: 'Onboarding',
+    background: 'bg-white',
+    variants: [
+      { id: 'v0', title: 'Original', note: 'Echter OnboardingFlow ab „Quellen“ mit Testantworten.', Component: OnboardingPreview },
+    ],
+  },
+  {
+    id: 'update',
+    title: 'Update-Hinweis',
+    background: 'bg-background-light dark:bg-background-dark',
+    states: [
+      { label: 'Android', search: '' },
+      { label: 'iOS', search: '?os=ios' },
+    ],
+    variants: [
+      { id: 'banner', title: 'Banner oben', note: 'Dezent, verschwindet mit ×. Tipp auf Update öffnet den Store.', Component: UpdateBanner },
+      { id: 'sheet', title: 'Sheet mit Neuigkeiten', note: 'Auffälliger, zeigt was neu ist. „Später“ schließt.', Component: UpdateSheet },
+      { id: 'ready', title: 'Android: Update bereit', note: 'Nach dem Google-Dialog: Download im Hintergrund, dann Neustart.', Component: UpdateReady },
+    ],
+  },
+  {
+    id: 'update-required',
+    title: 'Update benötigt',
+    background: 'bg-background-light dark:bg-background-dark',
+    states: [
+      { label: 'Android', search: '' },
+      { label: 'iOS', search: '?os=ios' },
+    ],
+    variants: [
+      { id: 'hello', title: 'Topf winkt', note: 'Mittig, am nächsten am Vorbild. Nur Titel, Text, Button.', Component: RequiredHello },
+      { id: 'pro', title: 'Koch-Topf', note: 'Mit Versions-Chip und Beruhigung „Rezepte bleiben erhalten“.', Component: RequiredPro },
+      { id: 'setup', title: 'Über die Ecke', note: 'Topf schaut oben rechts raus, Text linksbündig.', Component: RequiredSetup },
+      { id: 'bell', title: 'Von unten', note: 'Gewählt: echte Karte aus der App (components/RequiredUpdateCard.tsx).', Component: RequiredBell },
     ],
   },
 ];
