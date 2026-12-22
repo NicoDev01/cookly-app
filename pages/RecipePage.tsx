@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react';
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import { usePreventPullDown } from '../hooks/usePreventPullDown';
 import { createPortal } from 'react-dom';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -18,6 +18,7 @@ import CookTimerPills from '../components/CookTimerPills';
 import { useCookTimers } from '../hooks/useCookTimers';
 import { scaleAmount } from '../utils/scaleAmount';
 import { sizedImageUrl } from '../utils/imageUrl';
+import { trackSlideWindow } from '../utils/slideWindow';
 import { Recipe } from '../types';
 import { ModalLoader } from '../components/PageLoader';
 import { capture } from '../services/analytics';
@@ -253,12 +254,24 @@ const RecipeSlideWrapper = ({
   return (
     <div 
       ref={ref} 
-      className={`flex-none w-full h-full min-w-0 relative overflow-y-auto overflow-x-hidden scrollbar-hide overscroll-y-none ${isActive ? '[content-visibility:visible]' : '[content-visibility:auto]'}`}
+      className="flex-none w-full h-full min-w-0 relative overflow-y-auto overflow-x-hidden scrollbar-hide overscroll-y-none"
     >
       {children}
     </div>
   );
 };
+
+type CarouselSlideProps = React.ComponentProps<typeof RecipeSlide> & {
+  isActive: boolean;
+  initialScrollTop?: number;
+};
+
+/** Memo: Bei einem Wisch ändern sich nur die Folien am Rand, nicht die ganze Rezeptliste. */
+const CarouselSlide = React.memo(({ isActive, initialScrollTop, ...slide }: CarouselSlideProps) => (
+  <RecipeSlideWrapper isActive={isActive} initialScrollTop={initialScrollTop}>
+    <RecipeSlide {...slide} />
+  </RecipeSlideWrapper>
+));
 
 const RecipePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -336,6 +349,13 @@ const RecipePage: React.FC = () => {
 
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const activeRecipeIdRef = useRef(routeRecipeId);
+  // Um diese Folie herum sind die Nachbarn aufgebaut; folgt dem Wischen erst, wenn das Karussell steht.
+  const [windowIndex, setWindowIndex] = useState(initialIndex);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    return trackSlideWindow(emblaApi, (index) => startTransition(() => setWindowIndex(index)));
+  }, [emblaApi]);
 
   useEffect(() => {
     activeRecipeIdRef.current = routeRecipeId;
@@ -362,6 +382,7 @@ const RecipePage: React.FC = () => {
       if (idx >= 0 && emblaApi.selectedScrollSnap() !== idx) {
         emblaApi.scrollTo(idx, true);
         setCurrentIndex(idx);
+        setWindowIndex(idx);
       }
     }
   }, [emblaApi, recipeIds, routeRecipeId]);
@@ -473,20 +494,17 @@ const RecipePage: React.FC = () => {
         >
           <div className="flex h-full touch-pan-y touch-pinch-zoom">
             {recipeIds.map((rId, index) => (
-              <RecipeSlideWrapper
+              <CarouselSlide
                 key={rId}
                 isActive={index === currentIndex}
                 initialScrollTop={rId === routeRecipeId ? (location.state as RecipeNavState | null)?.scrollTop : undefined}
-              >
-                <RecipeSlide 
-                  id={rId}
-                  isVisible={Math.abs(currentIndex - index) <= 1}
-                  heroPreview={heroPreview?.id === rId ? heroPreview : undefined}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
-                  onSidebarToggle={handleSidebarToggle}
-                />
-              </RecipeSlideWrapper>
+                id={rId}
+                isVisible={index === currentIndex || Math.abs(windowIndex - index) <= 1}
+                heroPreview={heroPreview?.id === rId ? heroPreview : undefined}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                onSidebarToggle={handleSidebarToggle}
+              />
             ))}
           </div>
         </div>

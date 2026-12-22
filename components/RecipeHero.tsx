@@ -279,7 +279,7 @@ const RecipeHero: React.FC<RecipeHeroProps> = ({
 
       {/* Hero Image Container */}
       <div
-        className="relative w-full bg-white overflow-hidden cursor-zoom-in active:scale-[0.99] transition-transform duration-300"
+        className="relative w-full bg-white overflow-hidden cursor-zoom-in"
         style={{ maxHeight: "70vh" }}
         onClick={() => setIsZoomOpen(true)}
       >
