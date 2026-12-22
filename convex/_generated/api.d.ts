@@ -57,6 +57,8 @@ import type * as passwordReset from "../passwordReset.js";
 import type * as photoScan from "../photoScan.js";
 import type * as photoScanShared from "../photoScanShared.js";
 import type * as pollinationsHelper from "../pollinationsHelper.js";
+import type * as promos from "../promos.js";
+import type * as promosModel from "../promosModel.js";
 import type * as push from "../push.js";
 import type * as rateLimiter from "../rateLimiter.js";
 import type * as recipeThumbnails from "../recipeThumbnails.js";
@@ -135,6 +137,8 @@ declare const fullApi: ApiFromModules<{
   photoScan: typeof photoScan;
   photoScanShared: typeof photoScanShared;
   pollinationsHelper: typeof pollinationsHelper;
+  promos: typeof promos;
+  promosModel: typeof promosModel;
   push: typeof push;
   rateLimiter: typeof rateLimiter;
   recipeThumbnails: typeof recipeThumbnails;

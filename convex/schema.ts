@@ -48,6 +48,9 @@ export default defineSchema({
     preferredCuisines: v.optional(v.array(v.string())),
     notificationsEnabled: v.optional(v.boolean()),
 
+    // Einmalige Aktionen (z. B. Weihnachtsgeschenk), die dieses Konto schon gesehen hat: geöffnet oder weggeklickt.
+    seenPromos: v.optional(v.array(v.string())),
+
     // Summe aller Gutschriften aus importGrants; erhöht das Free-Limit dieses Kontos (convex/grants.ts).
     bonusLimits: v.optional(v.object({
       shared: v.optional(v.number()),

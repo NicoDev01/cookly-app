@@ -1,10 +1,10 @@
 import { ConvexError, v } from "convex/values";
 
 import type { Doc } from "./_generated/dataModel";
-import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
+import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { queueBonusGrantedEmail } from "./email";
 import { getRollout } from "./lib/limits";
-import { applyGrant, grantTarget, quotaFor, validateGrant, type LimitFeature, type Rollout } from "./limitsModel";
+import { applyGrant, grantTarget, quotaFor, validateGrant, type GrantFeature, type LimitFeature, type Rollout } from "./limitsModel";
 
 const FEATURES: LimitFeature[] = ["link_imports", "photo_scans"];
 
@@ -81,6 +81,30 @@ async function inBatch(ctx: QueryCtx, batchId: string, userId: Doc<"users">["_id
     .first();
 }
 
+/**
+ * Bucht eine Gutschrift für ein Konto (Protokoll + bonusLimits). Gibt die neuen bonusLimits zurück,
+ * oder null, wenn diese batchId für das Konto schon gebucht ist. Auch für Aktionen in der App (promos.ts).
+ */
+export async function bookGrant(
+  ctx: MutationCtx,
+  user: Doc<"users">,
+  grant: { feature: GrantFeature; amount: number; reason: string; batchId: string; notify: "none" | "email"; now: number },
+) {
+  if (await inBatch(ctx, grant.batchId, user._id)) return null;
+  await ctx.db.insert("importGrants", {
+    userId: user._id,
+    feature: grant.feature,
+    amount: grant.amount,
+    reason: grant.reason.trim(),
+    batchId: grant.batchId,
+    notify: grant.notify,
+    createdAt: grant.now,
+  });
+  const bonusLimits = applyGrant(user.bonusLimits, grant.feature, grant.amount);
+  await ctx.db.patch(user._id, { bonusLimits, updatedAt: grant.now });
+  return bonusLimits;
+}
+
 /** Zeigt, wen eine Gutschrift träfe und wie sich das Limit ändert. Schreibt nichts. */
 export const preview = internalQuery({
   args: { ...targetArgs, feature: featureArg, amount: v.number(), batchId: v.optional(v.string()) },
@@ -127,21 +151,11 @@ export const grant = internalMutation({
     let skipped = 0;
     const now = Date.now();
     for (const user of users) {
-      if (await inBatch(ctx, args.batchId, user._id)) {
+      const bonusLimits = await bookGrant(ctx, user, { feature, amount: args.amount, reason: args.reason, batchId: args.batchId, notify, now });
+      if (!bonusLimits) {
         skipped += 1;
         continue;
       }
-      await ctx.db.insert("importGrants", {
-        userId: user._id,
-        feature,
-        amount: args.amount,
-        reason: args.reason.trim(),
-        batchId: args.batchId,
-        notify,
-        createdAt: now,
-      });
-      const bonusLimits = applyGrant(user.bonusLimits, feature, args.amount);
-      await ctx.db.patch(user._id, { bonusLimits, updatedAt: now });
       if (notify === "email") await queueBonusGrantedEmail(ctx, user, feature, args.amount, args.batchId);
       granted.push(summary({ ...user, bonusLimits }, rollout));
     }

@@ -1,0 +1,195 @@
+/* Weihnachtsgeschenk 2026, Vorlage: Lab #/lab/studio/gift Variante b (Weihnachtsgruß). */
+.xmas-gift {
+  width: min(340px, 100% - 40px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff9e9;
+  overscroll-behavior: contain;
+  filter: drop-shadow(0 18px 24px rgb(6 28 20 / 30%));
+}
+
+.xmas-gift:focus { outline: none; }
+
+.xmas-gift::backdrop {
+  background: rgb(13 23 19 / 45%);
+  backdrop-filter: blur(4px);
+}
+
+.gift-card {
+  position: relative;
+  display: grid;
+  padding: 31px 22px 24px;
+  overflow: hidden;
+  border-radius: 32px;
+  background: radial-gradient(ellipse at 50% 40%, #39624e, #173e34 72%);
+}
+
+.gift-art {
+  position: relative;
+  grid-area: 1 / 1;
+  aspect-ratio: 300 / 230;
+  align-self: center;
+  pointer-events: none;
+}
+
+.gift-stars {
+  position: absolute;
+  width: 100%;
+  overflow: visible;
+}
+
+.gift-stars use {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.gift-parcel {
+  position: absolute;
+  width: 64%;
+  left: 18%;
+  bottom: 9%;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 8px 7px rgb(8 28 19 / 26%));
+}
+
+.gift-box { width: 100%; }
+
+.gift-lid {
+  position: absolute;
+  max-width: none;
+  width: 106%;
+  left: -3%;
+  bottom: 85%;
+}
+
+.xmas-gift[data-open="true"] .gift-lid { opacity: 0; }
+
+.gift-open,
+.gift-action {
+  min-height: 50px;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+
+.gift-open::before {
+  content: '';
+  position: absolute;
+  inset: 36px 22px 24px;
+}
+
+.gift-action {
+  color: #173e34;
+  background: #c2d6be;
+}
+
+.gift-action:active { background: #a7c7b3; }
+
+.gift-card button:focus-visible {
+  outline: 2px solid #ffdd91;
+  outline-offset: 3px;
+}
+
+.gift-reward {
+  display: grid;
+  grid-template-rows: 0fr;
+  font-weight: 500;
+  font-size: 17px;
+}
+
+.gift-reward > div { overflow: hidden; }
+
+.gift-reward strong {
+  display: block;
+  font-size: 38px;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+  color: #ffdd91;
+}
+
+.gift-reward p {
+  margin-top: 6px;
+  font-size: 16px;
+  color: #dfebdc;
+}
+
+.xmas-gift[data-open="true"] .gift-reward { grid-template-rows: 1fr; }
+
+.xmas-gift {
+  padding-top: 98px;
+}
+
+.xmas-gift > .gift-pot {
+  position: absolute;
+  z-index: 1;
+  width: 150px;
+  top: 6px;
+  left: calc(50% - 75px);
+  pointer-events: none;
+  filter: drop-shadow(0 7px 8px rgb(8 28 19 / 20%));
+}
+
+.xmas-gift .gift-card { padding-top: 40px; }
+.xmas-gift .gift-reward { grid-area: 1 / 1; align-self: center; }
+.xmas-gift .gift-reward strong { font-size: min(12vw, 46px); }
+.xmas-gift[data-open="true"] .gift-box { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .xmas-gift[data-open="false"] .gift-parcel {
+    animation: gift-wiggle 3.2s ease-in-out infinite;
+  }
+  .xmas-gift > .gift-pot {
+    animation: gift-float 3.2s ease-in-out infinite;
+  }
+  .xmas-gift[data-open="true"] .gift-lid {
+    animation: gift-tip .52s ease-out both;
+  }
+  .xmas-gift[data-open="true"] .gift-stars use {
+    animation: gift-sparkle .58s .15s ease-out both;
+  }
+  .xmas-gift[data-open="true"] .gift-stars g:nth-of-type(even) use {
+    animation-delay: .32s;
+  }
+  .xmas-gift[data-open="true"] .gift-box {
+    animation: gift-away .28s .18s ease-in both;
+  }
+  .xmas-gift[data-open="true"] .gift-reward {
+    transition: grid-template-rows .42s ease;
+  }
+  .xmas-gift[data-open="true"] :is(.gift-reward > div, .gift-action) {
+    animation: gift-reveal .3s .46s both;
+  }
+}
+
+@keyframes gift-wiggle {
+  0%, 22%, 100% { transform: rotate(0); }
+  5%, 15% { transform: rotate(-4deg); }
+  10%, 19% { transform: rotate(4deg); }
+}
+
+@keyframes gift-float {
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes gift-tip {
+  from { opacity: 1; }
+  50% { opacity: 1; transform: translate(32%, -65%) rotate(32deg); }
+  to { opacity: 0; transform: translate(76%, 14%) rotate(92deg); }
+}
+
+@keyframes gift-sparkle {
+  15% { transform: scale(.4); opacity: .5; }
+  50% { transform: scale(1.45) rotate(15deg); }
+}
+
+@keyframes gift-away {
+  from { opacity: 1; }
+  to { opacity: 0; transform: translateY(20px) scale(.8); }
+}
+
+@keyframes gift-reveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; }
+}
