@@ -65,3 +65,6 @@ graphify-out/
 .codebase-memory/
 .graphifyignore
 *.tsbuildinfo
+
+# Ticket-Board (Backlog.md), eigenes privates Repo cookly-tickets
+backlog/
