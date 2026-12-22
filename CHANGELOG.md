@@ -4,6 +4,13 @@
 ## [Unreleased]
 
 
+## [1.6.0] - 23.12.2026 (Build 59, TestFlight)
+
+### Rezeptseite
+- Beim Wischen durch die Rezepte wird das nächste erst aufgebaut, wenn die Seite steht.
+- Das Titelbild zieht sich beim Drücken nicht mehr zusammen, dadurch entfallen die weißen Ränder.
+
+
 ## [1.6.0] - 22.12.2026 (Build 58, TestFlight)
 
 ### Weihnachtsgeschenk
