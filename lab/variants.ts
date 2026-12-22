@@ -19,6 +19,7 @@ import { OverlayCard, OverlaySystem } from './overlay/OverlayDemo';
 import CategoriesV0 from './categories/v0/CategoriesV0';
 import LoginV0 from './login/v0/LoginV0';
 import OnboardingPreview from './onboarding/OnboardingPreview';
+import { GiftApp, GiftGreeting, GiftSurprise } from './gift/GiftPreview';
 import { UpdateBanner, UpdateReady, UpdateSheet } from './update/UpdatePreview';
 import { RequiredBell, RequiredHello, RequiredPro, RequiredSetup } from './update/RequiredUpdatePreview';
 
@@ -222,6 +223,16 @@ export const LAB_SCREENS: LabScreenDef[] = [
     background: 'bg-white',
     variants: [
       { id: 'v0', title: 'Original', note: 'Echter OnboardingFlow ab „Quellen“ mit Testantworten.', Component: OnboardingPreview },
+    ],
+  },
+  {
+    id: 'gift',
+    title: 'Weihnachtsgeschenk',
+    background: 'bg-background-light dark:bg-background-dark',
+    variants: [
+      { id: 'a', title: 'Überraschung', note: 'Der Weihnachtstopf schaut beim Öffnen aus dem Paket.', Component: GiftSurprise },
+      { id: 'b', title: 'Weihnachtsgruß', note: 'Der Topf winkt von der Kartenkante. Die Importe erscheinen anstelle des Pakets.', Component: GiftGreeting },
+      { id: 'app', title: 'In der App', note: 'Echte Komponente components/xmas/XmasGift.tsx (gewählt: b). Ohne Login scheitert das Öffnen.', Component: GiftApp },
     ],
   },
   {
