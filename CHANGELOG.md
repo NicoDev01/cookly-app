@@ -4,6 +4,17 @@
 ## [Unreleased]
 
 
+## [1.6.0] - 22.12.2026 (Build 57, TestFlight)
+
+### Teilen auf dem iPhone
+- „Bearbeiten“ im Import-Overlay öffnet immer Cookly, auch wenn eine andere App namens Cookly installiert ist (eigenes Link-Schema `com.cookly.recipe://`).
+- Die eigene Import-Karte nimmt nur noch die halbe Bildschirmhöhe ein, das geteilte Video bleibt besser sichtbar.
+
+### Schneller
+- Listen und Rezeptseiten rendern ruhiger: weniger Schreibzugriffe auf den Gerätespeicher, kleinere Bildvorschauen, keine unsichtbaren Glaseffekte mehr beim Scrollen.
+- Große Fotos werden nach dem Verkleinern sofort aus dem Speicher freigegeben.
+
+
 ## [1.6.0] - 21.12.2026 (Build 56, TestFlight)
 
 ### Anmeldung & Sitzungen
