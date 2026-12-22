@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Import-Overlay über der teilenden App. Vorlage: Lab `#/lab/overlay/a` (lab/overlay/OverlayDemo.tsx).
-/// `card`: eigene Karte mit ~70 % Höhe, die teilende App bleibt oben sichtbar (Vollbild-Präsentation der Extension).
+/// `card`: eigene Karte mit halber Bildschirmhöhe, die teilende App bleibt oben sichtbar (Vollbild-Präsentation der Extension).
 /// `sheet`: Rückfall, wenn iOS die Extension doch als System-Sheet zeigt; dann füllt der Inhalt das Sheet.
 struct ShareOverlayView: View {
     enum Style { case card, sheet }
@@ -29,7 +29,7 @@ struct ShareOverlayView: View {
                         grabber
                         content
                     }
-                    .frame(height: geo.size.height * 0.7 + geo.safeAreaInsets.bottom)
+                    .frame(height: geo.size.height * 0.5 + geo.safeAreaInsets.bottom)
                     .background(Palette.card)
                     .clipShape(TopRoundedShape(radius: 28))
                     .shadow(color: .black.opacity(0.22), radius: 20, y: -6)
@@ -527,13 +527,16 @@ enum Palette {
     }
 }
 
+/// Eigenes Schema (= Bundle-ID) statt `cookly://`: Das kurze Schema kann eine andere installierte App ebenfalls
+/// registrieren, dann entscheidet iOS zufällig, welche sich öffnet. Die App verarbeitet beide gleich (deepLinkHandler.ts).
 enum DeepLink {
-    static let home = URL(string: "cookly://tabs/categories")
-    static let subscribe = URL(string: "cookly://subscribe")
+    static let scheme = "com.cookly.recipe"
+    static let home = URL(string: "\(scheme)://tabs/categories")
+    static let subscribe = URL(string: "\(scheme)://subscribe")
 
     static func edit(recipeId: String) -> URL? {
         var components = URLComponents()
-        components.scheme = "cookly"
+        components.scheme = scheme
         components.host = "recipe"
         components.path = "/\(recipeId)"
         components.queryItems = [URLQueryItem(name: "edit", value: "1")]

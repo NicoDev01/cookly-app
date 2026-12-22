@@ -5,10 +5,10 @@ import UniformTypeIdentifiers
 
 /// Teilen-Ziel von Cookly.
 /// Mit Import-Zugang (ShareCredentials, von der App nach dem Login gesetzt) läuft der Import direkt hier im Overlay.
-/// Ohne Zugang, ohne Link oder bei abgelehntem Zugang öffnet die Extension wie bisher die App (`cookly://share-target`).
+/// Ohne Zugang, ohne Link oder bei abgelehntem Zugang öffnet die Extension wie bisher die App (`com.cookly.recipe://share-target`).
 class ShareViewController: UIViewController {
 
-    private let urlScheme = "cookly://share-target"
+    private let urlScheme = "\(DeepLink.scheme)://share-target"
 
     private struct SharedContent {
         let url: String?
@@ -34,7 +34,7 @@ class ShareViewController: UIViewController {
 
     override func viewIsAppearing(_ animated: Bool) {
         super.viewIsAppearing(animated)
-        // Vollbild (NSExtensionActionWantsFullScreenPresentation): eigene 70-%-Karte. Sonst zeigt iOS ein Sheet.
+        // Vollbild (NSExtensionActionWantsFullScreenPresentation): eigene Karte mit halber Höhe. Sonst zeigt iOS ein Sheet.
         let screenHeight = view.window?.windowScene?.screen.bounds.height ?? view.bounds.height
         style = view.bounds.height >= screenHeight - 1 ? .card : .sheet
         if style == .card { clearSystemBackgrounds() }
