@@ -8,7 +8,7 @@ import { SCREEN, type DemoOs, type DemoPlatform } from '../../../components/addR
 import { useNotification } from '../../../contexts/NotificationContext';
 import { detectImportTarget, type ImportProvider } from '../../../utils/importTarget';
 import ManualV0 from './ManualV0';
-import dishImage from '../../assets/shakshuka.webp';
+import dishImage from '../../assets/lachs.webp';
 
 /**
  * v0 = Original seit 13.11.2026 (vorher v1-Neuentwurf; App: components/addRecipe/AddRecipeSheet.tsx), angelehnt an ReciMe/Choosy (docs/competitors), in Cookly-Farben
@@ -28,8 +28,8 @@ const PROVIDERS: Record<ImportProvider, { label: string; bg: string; icon: React
   website: { label: 'Webseite', bg: C.cta, icon: <Globe size={14} strokeWidth={2.2} /> },
 };
 const EXAMPLES = [
-  { label: 'Instagram-Reel', url: 'https://www.instagram.com/reel/C9shakshuka/' },
-  { label: 'Webseite', url: 'https://www.chefkoch.de/rezepte/shakshuka' },
+  { label: 'Instagram-Reel', url: 'https://www.instagram.com/reel/C9lachs/' },
+  { label: 'Webseite', url: 'https://www.chefkoch.de/rezepte/glasierter-lachs' },
 ];
 
 const AddV0: React.FC<{ onClose: () => void }> = ({ onClose }) => {

@@ -1,6 +1,5 @@
 import type { Id } from '../../convex/_generated/dataModel';
 import type { ShoppingListViewItem } from '../../utils/shoppingListView';
-import shakshukaImage from '../assets/shakshuka.webp';
 import carbonaraImage from '../assets/carbonara.webp';
 import bowlImage from '../assets/bowl.webp';
 import tiramisuImage from '../assets/tiramisu.webp';
@@ -35,7 +34,6 @@ const recipe = (id: string, rest: Omit<LabRecipePreview, '_id'>): LabRecipePrevi
 });
 
 export const LAB_RECIPES = {
-  shakshuka: recipe('shakshuka', { title: 'Shakshuka', category: 'Frühstück', image: shakshukaImage, prepTimeMinutes: 30, difficulty: 'Einfach', portions: 2, isFavorite: true }),
   carbonara: recipe('carbonara', { title: 'Spaghetti Carbonara', category: 'Pasta', image: carbonaraImage, prepTimeMinutes: 20, difficulty: 'Einfach', portions: 2, isFavorite: true, favoritedAt: 2 }),
   bowl: recipe('bowl', { title: 'Buddha Bowl mit Quinoa und Kichererbsen', category: 'Vegetarisch', image: bowlImage, prepTimeMinutes: 25, difficulty: 'Einfach', portions: 2, isFavorite: true }),
   tiramisu: recipe('tiramisu', { title: 'Tiramisu', category: 'Dessert', image: tiramisuImage, prepTimeMinutes: 40, difficulty: 'Mittel', portions: 6, isFavorite: true }),
@@ -83,7 +81,7 @@ export const getLabWeek = (weekStart: Date): LabMeal[] => {
     meal('1', 0, LAB_RECIPES.carbonara),
     meal('2', 1, LAB_RECIPES.bowl),
     meal('3', 2, LAB_RECIPES.lachs),
-    meal('4', 3, LAB_RECIPES.shakshuka),
+    meal('4', 3, LAB_RECIPES.risotto),
     meal('5', 4, LAB_RECIPES.schnitzel),
     meal('6', 5, LAB_RECIPES.pancakes),
     meal('7', 0, LAB_RECIPES.tiramisu, 'week'),

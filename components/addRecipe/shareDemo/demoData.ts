@@ -2,40 +2,40 @@ import type { Id } from '../../../convex/_generated/dataModel';
 import type { Recipe } from '../../../types';
 
 /** Feste Inhalte der Teilen-Anleitung: ein Beispielbeitrag und das Rezept, das Cookly daraus macht. */
-export const DEMO_IMAGE = '/add-recipe/demo-shakshuka.webp';
+export const DEMO_IMAGE = '/add-recipe/demo-lachs.webp';
 
 export const DEMO_POST = {
   author: 'kochenmitlea',
   image: DEMO_IMAGE,
-  caption: 'Shakshuka in 30 Minuten 🍳 Eier, Tomaten, Paprika, Feta. Rezept unten 👇',
+  caption: 'Glasierter Lachs in 25 Minuten 🍣 Mit Brokkoli, Reis und Honig-Soja-Sauce. Rezept unten 👇',
 };
 
 export const DEMO_RECIPE: Recipe = {
-  _id: 'demo_shakshuka' as Id<'recipes'>,
+  _id: 'demo_lachs' as Id<'recipes'>,
   _creationTime: 0,
   isFavorite: false,
-  title: 'Shakshuka',
-  category: 'Frühstück',
+  title: 'Glasierter Lachs mit Brokkoli',
+  category: 'Fisch',
   image: DEMO_IMAGE,
-  prepTimeMinutes: 30,
+  prepTimeMinutes: 25,
   difficulty: 'Einfach',
   portions: 2,
   ingredients: [
-    { amount: '4', name: 'Eier' },
-    { amount: '1 Dose', name: 'Gehackte Tomaten' },
-    { amount: '1', name: 'Rote Paprika' },
-    { amount: '1', name: 'Zwiebel' },
+    { amount: '2', name: 'Lachsfilets' },
+    { amount: '1 Kopf', name: 'Brokkoli' },
+    { amount: '150 g', name: 'Basmatireis' },
+    { amount: '3 EL', name: 'Sojasauce' },
+    { amount: '2 EL', name: 'Honig' },
     { amount: '2', name: 'Knoblauchzehen' },
-    { amount: '1 TL', name: 'Kreuzkümmel' },
-    { amount: '1 TL', name: 'Paprikapulver, edelsüß' },
-    { amount: '1 Handvoll', name: 'Petersilie' },
-    { amount: '100 g', name: 'Feta' },
+    { amount: '1 Stück', name: 'Ingwer' },
+    { amount: '1 EL', name: 'Sesam' },
+    { amount: '2', name: 'Frühlingszwiebeln' },
   ],
   instructions: [
-    { text: 'Zwiebel und Paprika würfeln und in Olivenöl weich dünsten.' },
-    { text: 'Knoblauch, Kreuzkümmel und Paprikapulver kurz mitrösten.' },
-    { text: 'Tomaten dazugeben und 10 Minuten einköcheln lassen.' },
-    { text: 'Vier Mulden formen, Eier hineingleiten lassen und zugedeckt 6–8 Minuten stocken lassen.' },
-    { text: 'Mit Petersilie bestreuen und mit frischem Brot servieren.' },
+    { text: 'Basmatireis nach Packungsangabe kochen.' },
+    { text: 'Knoblauch und Ingwer fein reiben, mit Sojasauce und Honig verrühren.' },
+    { text: 'Lachsfilets mit der Sauce bestreichen und 12 Minuten bei 200 °C im Ofen backen.' },
+    { text: 'Brokkoli in Röschen teilen und 5 Minuten dämpfen.' },
+    { text: 'Alles anrichten, mit Sesam und Frühlingszwiebeln bestreuen.' },
   ],
 };

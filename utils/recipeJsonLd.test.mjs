@@ -12,8 +12,8 @@ test('liest ein Rezept aus @graph mit Abschnitten und Bildobjekt', () => {
       { '@type': 'WebPage', name: 'Seite' },
       {
         '@type': ['Recipe'],
-        name: 'Shakshuka &amp; Feta',
-        image: [{ '@type': 'ImageObject', url: 'https://example.com/shakshuka.jpg' }],
+        name: 'Lachs &amp; Feta',
+        image: [{ '@type': 'ImageObject', url: 'https://example.com/lachs.jpg' }],
         recipeYield: ['2', '2 Portionen'],
         recipeIngredient: ['4 Eier', '1 Dose Tomaten'],
         recipeInstructions: [
@@ -24,8 +24,8 @@ test('liest ein Rezept aus @graph mit Abschnitten und Bildobjekt', () => {
     ],
   }));
   assert.ok(recipe);
-  assert.equal(recipe.title, 'Shakshuka & Feta');
-  assert.equal(recipe.image, 'https://example.com/shakshuka.jpg');
+  assert.equal(recipe.title, 'Lachs & Feta');
+  assert.equal(recipe.image, 'https://example.com/lachs.jpg');
   assert.match(recipe.content, /- 4 Eier/);
   assert.match(recipe.content, /\*\*Sauce\*\*\n1\. Tomaten köcheln\.\n2\. Eier hineingeben\./);
 });

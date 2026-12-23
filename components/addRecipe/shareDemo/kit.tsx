@@ -11,9 +11,9 @@ export const SYSTEM_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "S
 export const POST = {
   ...DEMO_POST,
   name: 'Kochen mit Lea',
-  title: 'Shakshuka in 30 Minuten',
+  title: 'Glasierter Lachs in 25 Minuten',
   host: 'lecker-kochen.de',
-  pageTitle: 'Shakshuka – das beste Rezept',
+  pageTitle: 'Glasierter Lachs mit Brokkoli',
 };
 export const IG_GRADIENT = 'linear-gradient(45deg,#f58529,#dd2a7b 50%,#8134af 80%,#515bd4)';
 

@@ -6,16 +6,19 @@ import React from 'react';
 import SafeImage from '../../../components/SafeImage';
 import { inputClass, inputIcon, inputShell } from '../../../components/ui/tabStyles';
 import { getCategoryPreviewImages } from '../../../utils/categoryPreviewImages';
-import { LAB_RECIPES as R } from '../../fixtures/tabs';
 
 const formatRecipeCount = (count: number) => `${count} ${count === 1 ? 'Rezept' : 'Rezepte'}`;
 
-/** Testdaten: Anzahl und Vorschaubilder je Kategorie. */
-const CATEGORIES: { name: string; count: number; images: (string | undefined)[] }[] = [
-  { name: 'Italienisch', count: 12, images: [R.carbonara.image, R.lachs.image, R.schnitzel.image, R.shakshuka.image] },
-  { name: 'Bowls & Salate', count: 9, images: [R.bowl.image] },
-  { name: 'Frühstück', count: 7, images: [R.pancakes.image] },
-  { name: 'Dessert', count: 6, images: [R.tiramisu.image] },
+/** Kleine Vorschaubilder: assets/categories/<ordnername>-1.webp bis -4.webp. */
+const PHOTOS = import.meta.glob<string>('../../assets/categories/*.webp', { eager: true, import: 'default' });
+const photosOf = (slug: string) => Object.keys(PHOTOS).filter((path) => path.includes(`/${slug}-`)).sort().map((path) => PHOTOS[path]);
+
+/** Testdaten: echte Kategorien aus convex/constants.ts mit Anzahl und Vorschaubildern. */
+const CATEGORIES = [
+  { name: 'Pasta', count: 12, images: photosOf('pasta') },
+  { name: 'Salat', count: 9, images: photosOf('salat') },
+  { name: 'Frühstück', count: 7, images: photosOf('fruehstueck') },
+  { name: 'Dessert', count: 6, images: photosOf('dessert') },
 ];
 const TOTAL = CATEGORIES.reduce((sum, c) => sum + c.count, 0);
 
@@ -63,7 +66,7 @@ const CategoriesV0: React.FC = () => (
       {CATEGORIES.map((c) => (
         <div key={c.name} className="flex items-center gap-4 rounded-xl bg-card-light p-3 shadow-neo-light-convex dark:bg-card-dark dark:shadow-neo-dark-convex">
           <div className="h-16 w-16 flex-shrink-0 overflow-hidden relative rounded-lg">
-            <Preview images={getCategoryPreviewImages(c.images.filter((i): i is string => !!i), undefined)} name={c.name} />
+            <Preview images={getCategoryPreviewImages(c.images)} name={c.name} />
           </div>
           <div className="flex-grow">
             <p className="text-body font-bold text-text-primary-light dark:text-text-primary-dark">{c.name}</p>

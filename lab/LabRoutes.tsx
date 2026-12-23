@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation, useParams } from '
 import { LAB_SCREENS } from './variants';
 import LabStudio from './LabStudio';
 import LabPhone from './LabPhone';
-import { shakshuka } from './fixtures/shakshuka';
+import { labRecipe } from './fixtures/labRecipe';
 
 /**
  * Labor (nur im Dev-Server, siehe App.tsx): Kopien einzelner Screens mit festen Testdaten.
@@ -37,7 +37,7 @@ const LabScreen: React.FC = () => {
     return <Navigate replace to="/lab/subscribe/v0?success=true" />;
   }
   if (!def || !entry) return <p className="p-6">„{screen}/{variant}“ gibt es nicht. <Link className="underline" to="/lab">Zur Übersicht</Link></p>;
-  const base = (window as { __labRecipe?: typeof shakshuka }).__labRecipe ?? shakshuka;
+  const base = (window as { __labRecipe?: typeof labRecipe }).__labRecipe ?? labRecipe;
   // ?src=tiktok|facebook|web: andere Quelle für die Rezeptseite, damit man Quellen-Anzeigen vergleichen kann.
   const src = new URLSearchParams(search).get('src');
   const recipe = src && SOURCE_URLS[src] ? { ...base, sourceUrl: SOURCE_URLS[src] } : base;
