@@ -409,8 +409,8 @@ html:not(.app-shell) body {
     --safe-area-inset-right: env(safe-area-inset-right, 0px);
 
     /* Navigation Height - Bottom Nav + FAB + Safe Area */
-    --nav-height: 70px; /* Base height of bottom nav */
-    --nav-height-with-fab: 126px; /* Nav height + FAB space */
+    --nav-height: 78px; /* Base height of bottom nav */
+    --nav-height-with-fab: 134px; /* Nav height + FAB space */
     --fab-size: 56px;
 
     /* Motion tokens */
