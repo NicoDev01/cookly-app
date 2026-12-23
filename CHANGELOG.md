@@ -4,7 +4,7 @@
 ## [Unreleased]
 
 
-## [1.6.0] - 23.12.2026 (Build 61, TestFlight)
+## [1.6.1] - 23.12.2026 (Build 61, TestFlight)
 
 ### Menüleiste
 - Die Texte sind kürzer: „Kategorie“ und „Favorit“. Damit bleibt genug Abstand zur Blase.
