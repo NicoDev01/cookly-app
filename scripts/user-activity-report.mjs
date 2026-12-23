@@ -10,6 +10,7 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { parseInternalEmails } from "../convex/lib/internalUsers.ts";
 import { aggregate, berlinDay, buildUserRows, SOURCE_TYPES } from "./lib/userActivityMetrics.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -49,8 +50,7 @@ for (const table of TABLES) {
 }
 
 const now = Date.now();
-const internalEmails = (process.env.COOKLY_INTERNAL_EMAILS ?? "")
-  .split(",").map((entry) => entry.trim().toLowerCase()).filter(Boolean);
+const internalEmails = parseInternalEmails(process.env.COOKLY_INTERNAL_EMAILS);
 const rows = buildUserRows({ ...data, events: data.analyticsEvents, internalEmails, now });
 const summaries = { external: aggregate(rows.filter((row) => !row.internal)), all: aggregate(rows) };
 const today = berlinDay(now);

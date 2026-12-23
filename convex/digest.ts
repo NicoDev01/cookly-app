@@ -1,12 +1,49 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { internalAction, internalQuery } from "./_generated/server";
+import { internalAction, internalQuery, type QueryCtx } from "./_generated/server";
 import { entitlementIsValid } from "./billingModel";
-import { type DigestData, berlinTime, countShareExtension, isDigestHour, renderDigest, summarizeImportPaths } from "./digestModel";
+import type { Doc } from "./_generated/dataModel";
+import {
+  AUTH_PROBLEM_EVENTS, type DigestData, berlinTime, countShareExtension, groupAuthEvents, groupImportErrors,
+  isDigestHour, isWeeklyDigestDay, renderDigest, summarizeImportPaths, summarizeNewUsers,
+} from "./digestModel";
+import { isInternalUser, parseInternalEmails } from "./lib/internalUsers";
 import { PROVIDER_BUDGETS, providerDailyLimit } from "./rateLimiter";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_FROM = "Cookly Digest <hallo@cookly-app.com>";
+
+/** Wochenblock: neue externe Nutzer und die letzte Stufe, die sie erreicht haben. */
+async function collectNewUsers(ctx: QueryCtx, users: Doc<"users">[], windowEnd: number): Promise<NonNullable<DigestData["weekly"]>> {
+  const since = windowEnd - 30 * DAY_MS;
+  const internalEmails = parseInternalEmails(process.env.COOKLY_INTERNAL_EMAILS);
+  // Events belegen die Nutzung auch dann, wenn Plan oder Liste inzwischen wieder leer sind.
+  const planningEvents = await Promise.all(["weekly_meal_added", "shopping_item_checked"].map((name) =>
+    ctx.db.query("analyticsEvents")
+      .withIndex("by_name_occurredAt", (q) => q.eq("name", name).gte("occurredAt", since).lt("occurredAt", windowEnd))
+      .take(5_000)));
+  const plannedIds = new Set(planningEvents.flat().map((event) => event.userId));
+
+  const people = await Promise.all(users
+    .filter((user) => !isInternalUser(user, internalEmails))
+    .map(async (user) => {
+      const createdAt = user.createdAt ?? user._creationTime;
+      const planned = plannedIds.has(user._id) || (createdAt >= since
+        && (await ctx.db.query("shoppingItems").withIndex("by_user", (q) => q.eq("userId", user._id)).first()) !== null);
+      return {
+        email: user.email ?? "",
+        createdAt,
+        onboarded: user.onboardingCompleted === true,
+        hasRecipe: user.firstRecipeAt !== undefined,
+        planned,
+      };
+    }));
+  return {
+    internalFiltered: internalEmails.length > 0,
+    last7d: summarizeNewUsers(people, windowEnd - 7 * DAY_MS, windowEnd),
+    last30d: summarizeNewUsers(people, since, windowEnd),
+  };
+}
 
 // Einmal täglich: begrenzte, indexierte Reads über die letzten 24 Stunden.
 export const collect = internalQuery({
@@ -32,20 +69,14 @@ export const collect = internalQuery({
       revenueCatEvents.filter((event) => types.includes(event.eventType)).length +
       stripeEvents.filter((event) => types.includes(event.eventType)).length;
 
-    const importEvents = async (name: string) =>
+    const eventsInWindow = async (name: string) =>
       ctx.db.query("analyticsEvents")
         .withIndex("by_name_occurredAt", (q) => q.eq("name", name).gte("occurredAt", windowStart).lt("occurredAt", windowEnd))
         .take(5_000);
     const [started, succeeded, failed] = await Promise.all(
-      ["import_started", "import_succeeded", "import_failed"].map(importEvents),
+      ["import_started", "import_succeeded", "import_failed"].map(eventsInWindow),
     );
-    const errorCounts = new Map<string, number>();
-    for (const event of failed) {
-      const code = (event.properties as { errorCode?: unknown } | undefined)?.errorCode;
-      const key = typeof code === "string" ? code : "UNKNOWN";
-      errorCounts.set(key, (errorCounts.get(key) ?? 0) + 1);
-    }
-    const topError = [...errorCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+    const authEvents = (await Promise.all(AUTH_PROBLEM_EVENTS.map(eventsInWindow))).flat();
 
     // Provider-Budgets zählen pro UTC-Tag; der letzte vollständige Tag ist aussagekräftig.
     const usageDay = new Date(windowEnd - DAY_MS).toISOString().slice(0, 10);
@@ -74,6 +105,11 @@ export const collect = internalQuery({
     const failedDeletions = await ctx.db.query("accountDeletionRequests")
       .withIndex("by_status_updatedAt", (q) => q.eq("status", "failed").gte("updatedAt", windowStart))
       .take(100);
+    const deletionErrors = new Map<string, number>();
+    for (const { lastErrorCode } of failedDeletions) {
+      const code = lastErrorCode ?? "UNKNOWN";
+      deletionErrors.set(code, (deletionErrors.get(code) ?? 0) + 1);
+    }
 
     return {
       windowStart,
@@ -93,8 +129,9 @@ export const collect = internalQuery({
         started: started.length,
         succeeded: succeeded.length,
         failed: failed.length,
-        topError: topError ? { code: topError[0], count: topError[1] } : undefined,
+        errors: groupImportErrors(failed),
       },
+      authEvents: groupAuthEvents(authEvents),
       shareExtension: {
         started: countShareExtension(started),
         succeeded: countShareExtension(succeeded),
@@ -107,7 +144,8 @@ export const collect = internalQuery({
         count,
         lastError: lastError.slice(0, 200),
       })),
-      failedAccountDeletions: failedDeletions.length,
+      failedAccountDeletions: [...deletionErrors].map(([code, count]) => ({ code, count })),
+      ...(isWeeklyDigestDay(windowEnd) && { weekly: await collectNewUsers(ctx, users, windowEnd) }),
     };
   },
 });

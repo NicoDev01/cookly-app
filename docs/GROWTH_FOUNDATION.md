@@ -24,7 +24,11 @@ RESEND_API_KEY
 FCM_PROJECT_ID
 FCM_SERVICE_ACCOUNT_JSON
 COOKLY_ADMIN_TOKEN
+COOKLY_INTERNAL_EMAILS
 ```
+
+`COOKLY_INTERNAL_EMAILS` (Kommaliste, "@domain" erlaubt) nimmt interne Konten aus dem Admin-Dashboard und
+dem Wochenblock des Morgen-Digests heraus. Gleicher Wert wie in `.env.admin.local`.
 
 Nutzer-Mails (Passwort-Code, Willkommen, Limit) laufen seit 12/2026 über Resend, siehe
 `docs/EMAIL_SETUP_2026-12.md`. Brevo wird nicht mehr genutzt.

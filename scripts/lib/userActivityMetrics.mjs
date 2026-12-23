@@ -1,6 +1,8 @@
 // Reine Auswertung der Convex-Exporte für den Nutzer-Aktivitätsreport
 // (scripts/user-activity-report.mjs). Keine I/O, damit testbar.
 
+import { isInternalUser } from "../../convex/lib/internalUsers.ts";
+
 export const SOURCE_TYPES = ["instagram", "facebook", "tiktok", "website", "photo", "manual"];
 
 const DAY_MS = 86_400_000;
@@ -32,12 +34,6 @@ export function maskEmail(email) {
   if (!email || !email.includes("@")) return "ohne E-Mail";
   const [local, domain] = email.split("@");
   return `${local.slice(0, 3)}***@${domain}`;
-}
-
-export function isInternalUser(user, internalEmails) {
-  if (!user.email) return true;
-  const email = user.email.toLowerCase();
-  return internalEmails.some((entry) => entry.startsWith("@") ? email.endsWith(entry) : email === entry);
 }
 
 // Ältere Events tragen die ganze Fehlermeldung ("Uncaught Error: {"type":"X",...}") statt des Codes.

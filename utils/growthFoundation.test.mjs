@@ -82,3 +82,9 @@ test("profile notification preference controls local and server notifications", 
   assert.match(push, /if \(!user\?\.notificationsEnabled\) return 0/);
   assert.match(marketing, /campaign\.channel === "push" && user\.notificationsEnabled/);
 });
+
+test("auth problems reach Convex so the daily digest can warn about them", async () => {
+  const analytics = await source("services/analytics.ts");
+  const mirrored = analytics.match(/const mirroredEvents = new Set<EventName>\(\[([\s\S]*?)\]\)/)?.[1] ?? "";
+  for (const name of ["signin_failed", "password_reset_started", "session_ended"]) assert.match(mirrored, new RegExp(`"${name}"`));
+});

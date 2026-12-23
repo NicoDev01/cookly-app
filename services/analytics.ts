@@ -33,6 +33,8 @@ let identified: { id: string; properties: AnalyticsProperties } | undefined;
 const pending: Array<{ name: EventName; properties: AnalyticsProperties }> = [];
 const mirroredEvents = new Set<EventName>([
   "signup_started", "signup_submitted", "signup_completed",
+  // Auth-Probleme: Der Morgen-Digest warnt daraus (convex/digest.ts).
+  "signin_failed", "password_reset_started", "session_ended",
   "signin_succeeded", "onboarding_started", "onboarding_completed",
   "paywall_viewed", "checkout_started", "purchase_completed",
   "weekly_meal_added", "shopping_item_checked",

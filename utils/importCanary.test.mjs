@@ -75,9 +75,9 @@ test("Digest: Schnellweg-Anteil und Median je Anbieter, Warnung bei Ausfall", ()
     users: { total: 1, new: 0, active: 1 },
     subscriptions: { activeByProvider: {}, purchases: 0, cancellations: 0, expirations: 0 },
     imports: { started: 7, succeeded: 7, failed: 0 },
-    importPaths: paths, providerUsage: [], integrationFailures: [], failedAccountDeletions: 0,
+    importPaths: paths, providerUsage: [], integrationFailures: [], failedAccountDeletions: [],
   };
-  assert.deepEqual(digestWarnings(data), ["instagram: Schnellweg nur bei 1 von 4 Imports (25 %), Rest über Apify"]);
+  assert.deepEqual(digestWarnings(data).map((warning) => warning.text), ["instagram: Schnellweg nur bei 1 von 4 Imports (25 %), Rest über Apify"]);
   assert.match(renderDigest(data).html, /instagram.*5 ok · Schnellweg 1 · Cache 1 · Median 11\.0 s/);
   assert.deepEqual(digestWarnings({ ...data, importPaths: summarizeImportPaths([event("instagram", "primary", 1), event("instagram", "page", 1)]) }), [], "zu wenige Imports");
 });

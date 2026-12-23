@@ -1,7 +1,9 @@
 import { v } from "convex/values";
 
+import type { Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { ALLOWED_EVENT_PROPERTIES, EVENT_NAMES } from "../analytics/eventRegistry";
+import { isInternalUser, parseInternalEmails } from "./lib/internalUsers";
 
 const meaningfulEvents = new Set([
   "recipe_saved",
@@ -17,7 +19,7 @@ export const snapshot = internalQuery({
     const weekAgo = now - 7 * 86_400_000;
     const monthAgo = now - 30 * 86_400_000;
     const ninetyDaysAgo = now - 90 * 86_400_000;
-    const [users, events, revenue, costs, spend, campaigns, experiments, jobs, providerUsage] = await Promise.all([
+    const [allUsers, allEvents, allRevenue, costs, spend, campaigns, experiments, jobs, providerUsage] = await Promise.all([
       ctx.db.query("users").take(10_000),
       ctx.db.query("analyticsEvents").withIndex("by_receivedAt", (q) => q.gte("receivedAt", ninetyDaysAgo)).take(10_000),
       ctx.db.query("revenueEvents").withIndex("by_occurredAt", (q) => q.gte("occurredAt", monthAgo)).take(10_000),
@@ -28,6 +30,15 @@ export const snapshot = internalQuery({
       ctx.db.query("integrationJobs").take(1_000),
       ctx.db.query("providerDailyUsage").take(1_000),
     ]);
+
+    // Nutzer-, Funnel- und Umsatzzahlen ohne interne Konten. Technik (Zuverlässigkeit, Datenqualität,
+    // Kosten je Import) rechnet mit allen Events, denn interne Importe kosten und scheitern genauso.
+    const internalEmails = parseInternalEmails(process.env.COOKLY_INTERNAL_EMAILS);
+    const internalIds = new Set(allUsers.filter((user) => isInternalUser(user, internalEmails)).map((user) => user._id));
+    const isExternal = (row: { userId?: Id<"users"> }) => !row.userId || !internalIds.has(row.userId);
+    const users = allUsers.filter((user) => !internalIds.has(user._id));
+    const events = allEvents.filter(isExternal);
+    const revenue = allRevenue.filter(isExternal);
 
     const weeklyEngaged = new Set(
       events
@@ -62,7 +73,7 @@ export const snapshot = internalQuery({
     const contributionPerPayer = payingUsers
       ? (net - operatingCosts - marketingCosts) / payingUsers
       : 0;
-    const importSuccesses = events.filter((event) =>
+    const importSuccesses = allEvents.filter((event) =>
       event.name === "import_succeeded" && event.occurredAt >= monthAgo
     ).length;
     const retention = (day: number) => {
@@ -94,15 +105,15 @@ export const snapshot = internalQuery({
       if (item.campaignId) result[String(item.campaignId)] = (result[String(item.campaignId)] ?? 0) + item.net;
       return result;
     }, {})).map(([campaignId, amount]) => ({ campaignId, amount }));
-    const missingContext = events.filter((event) => !event.platform || !event.version).length;
-    const delayed = events.filter((event) => event.receivedAt - event.occurredAt > 60_000).length;
+    const missingContext = allEvents.filter((event) => !event.platform || !event.version).length;
+    const delayed = allEvents.filter((event) => event.receivedAt - event.occurredAt > 60_000).length;
     const allowedProperties = new Set<string>(ALLOWED_EVENT_PROPERTIES);
     const knownEvents = new Set<string>(EVENT_NAMES);
-    const unknownProperties = events.filter((event) =>
+    const unknownProperties = allEvents.filter((event) =>
       event.properties && typeof event.properties === "object"
       && Object.keys(event.properties).some((key) => !allowedProperties.has(key))
     ).length;
-    const unknownEvents = events.filter((event) =>
+    const unknownEvents = allEvents.filter((event) =>
       !knownEvents.has(event.name) && !/^(email_|synthetic_)/.test(event.name)
     ).length;
     const integrations = Object.fromEntries(
@@ -115,7 +126,7 @@ export const snapshot = internalQuery({
         }];
       }),
     );
-    const loadDurations = events
+    const loadDurations = allEvents
       .filter((event) => event.name === "screen_load_completed" || event.name === "screen_load_slow")
       .map((event) => Number((event.properties as Record<string, unknown> | undefined)?.durationMs))
       .filter(Number.isFinite)
@@ -123,7 +134,7 @@ export const snapshot = internalQuery({
     const p95ScreenLoadMs = loadDurations.length
       ? loadDurations[Math.floor((loadDurations.length - 1) * 0.95)]
       : 0;
-    const failedImports = events.filter((event) => event.name === "import_failed");
+    const failedImports = allEvents.filter((event) => event.name === "import_failed");
     const topDimension = (key: "platform" | "appVersion") => {
       const counts = new Map<string, number>();
       for (const event of failedImports) {
@@ -197,7 +208,7 @@ export const snapshot = internalQuery({
       experiments,
       reliability: {
         failedJobs: jobs.filter((job) => job.status === "failed").slice(0, 50),
-        slowScreens: eventCounts(events, ["screen_load_slow"]),
+        slowScreens: eventCounts(allEvents, ["screen_load_slow"]),
         p95ScreenLoadMs,
         importFailureRate: failedImports.length / Math.max(1, importSuccesses + failedImports.length),
         mostAffectedPlatform: topDimension("platform"),
@@ -205,7 +216,7 @@ export const snapshot = internalQuery({
         providerUsage,
       },
       dataQuality: {
-        events30d: events.length,
+        events90d: allEvents.length,
         missingContext,
         delayed,
         unknownProperties,
