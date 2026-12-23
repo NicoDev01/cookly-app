@@ -81,10 +81,10 @@ export const getLabWeek = (weekStart: Date): LabMeal[] => {
     meal('1', 0, LAB_RECIPES.carbonara),
     meal('2', 1, LAB_RECIPES.bowl),
     meal('3', 2, LAB_RECIPES.lachs),
-    meal('4', 3, LAB_RECIPES.risotto),
+    meal('4', 3, LAB_RECIPES.tiramisu),
     meal('5', 4, LAB_RECIPES.schnitzel),
     meal('6', 5, LAB_RECIPES.pancakes),
-    meal('7', 0, LAB_RECIPES.tiramisu, 'week'),
+    meal('7', 0, LAB_RECIPES.risotto, 'week'),
   ];
 };
 
