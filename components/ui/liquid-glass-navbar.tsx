@@ -118,6 +118,7 @@ function makeState() {
     last: 0,
     time: 0,
     glc: null as ReturnType<typeof initGL>,
+    trailing: 0, // frames still to draw once the water is still
   };
 }
 
@@ -324,6 +325,7 @@ export function LiquidNavbar({ items, active: current, onSelect, linkTo }: Liqui
 
   const loop = React.useCallback(() => {
     const s = st.current;
+    s.trailing = 1;
     if (s.raf) return;
     s.last = performance.now();
     const tick = (now: number) => {
@@ -333,7 +335,8 @@ export function LiquidNavbar({ items, active: current, onSelect, linkTo }: Liqui
       draw();
       const busy = s.moving || s.rips.length || s.sats.length || s.mouse.s > 0.01;
       // Draw the water only while an interaction is settling; an idle tab bar should not keep the GPU busy.
-      if (s.visible && !s.reduce && busy) s.raf = requestAnimationFrame(tick);
+      // One extra frame at the end: WebKit can keep showing the previous image after a single WebGL draw.
+      if (s.visible && ((!s.reduce && busy) || s.trailing-- > 0)) s.raf = requestAnimationFrame(tick);
       else s.raf = 0;
     };
     s.raf = requestAnimationFrame(tick);

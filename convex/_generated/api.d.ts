@@ -43,6 +43,7 @@ import type * as lib_importCacheKey from "../lib/importCacheKey.js";
 import type * as lib_importCanaryModel from "../lib/importCanaryModel.js";
 import type * as lib_importErrors from "../lib/importErrors.js";
 import type * as lib_instagramContent from "../lib/instagramContent.js";
+import type * as lib_internalUsers from "../lib/internalUsers.js";
 import type * as lib_limits from "../lib/limits.js";
 import type * as lib_remoteImagePolicy from "../lib/remoteImagePolicy.js";
 import type * as lib_resend from "../lib/resend.js";
@@ -123,6 +124,7 @@ declare const fullApi: ApiFromModules<{
   "lib/importCanaryModel": typeof lib_importCanaryModel;
   "lib/importErrors": typeof lib_importErrors;
   "lib/instagramContent": typeof lib_instagramContent;
+  "lib/internalUsers": typeof lib_internalUsers;
   "lib/limits": typeof lib_limits;
   "lib/remoteImagePolicy": typeof lib_remoteImagePolicy;
   "lib/resend": typeof lib_resend;

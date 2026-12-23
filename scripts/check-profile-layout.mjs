@@ -3,6 +3,24 @@ import assert from 'node:assert/strict';
 import { webkit, devices } from 'playwright';
 import { createServer } from 'vite';
 
+/** Anteil der Pixel, die sich zwischen zwei Screenshots sichtbar unterscheiden (0 bis 1). */
+const visibleDifference = (page, before, after) => page.evaluate(async images => {
+  const [a, b] = await Promise.all(images.map(async base64 => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + base64;
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, image.width, image.height).data;
+  }));
+  let changed = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 16) changed++;
+  }
+  return changed / (a.length / 4);
+}, [before.toString('base64'), after.toString('base64')]);
+
 const device = devices['iPhone 12 Pro'];
 // Das Lab nutzt lokale Testdaten. Für den App-Start braucht der Client trotzdem eine URL.
 process.env.VITE_CONVEX_URL = 'http://127.0.0.1:3210';
@@ -15,11 +33,18 @@ try {
   await page.goto(lab + 'menu/v0');
   const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
   const plusButton = page.getByRole('button', { name: 'Rezept hinzufügen', exact: true });
-  for (const label of ['Kategorien', 'Favoriten', 'Woche', 'Einkauf', 'Profil']) {
+  for (const label of ['Kategorie', 'Favorit', 'Woche', 'Einkauf', 'Profil']) {
     const link = menu.getByRole('link', { name: label, exact: true });
     await link.tap();
     await menu.locator('[aria-current="page"]').getByText(label, { exact: true }).waitFor();
     assert.ok(page.url().startsWith(lab), label + ' verlässt das Lab');
+    // Bewegung reduziert: Die Blase muss sofort am aktiven Eintrag stehen. Ein erzwungenes Neuzeichnen darf nichts mehr ändern.
+    await page.waitForTimeout(500); // Farbwechsel der Beschriftung (0,25 s) abwarten
+    const shown = await menu.screenshot();
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForTimeout(200);
+    const moved = await visibleDifference(page, shown, await menu.screenshot());
+    assert.ok(moved < 0.005, label + ' – Blase hängt einen Schritt hinterher: ' + (moved * 100).toFixed(1) + ' % der Pixel');
   }
   await plusButton.tap();
   const dialog = page.getByRole('dialog', { name: 'Rezept hinzufügen' });

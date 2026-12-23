@@ -304,6 +304,11 @@
   white-space: nowrap;
 }
 
+/* Dunkles Cookly-Grün: --primary wäre bei 10 px kaum lesbar. */
+.app-nav .nimbus-item[aria-current='page'] .nimbus-label {
+  color: #2f5d46;
+}
+
 .app-nav .nimbus-drop {
   box-shadow:
     inset 0 0 0 2px hsl(var(--primary)),

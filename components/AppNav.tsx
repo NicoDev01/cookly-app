@@ -28,8 +28,8 @@ export const shouldShowNav = (pathname: string): boolean => {
 };
 
 const items = [
-  { path: '/tabs/categories', prefetch: prefetchCategoriesPage, label: 'Kategorien', icon: <LayoutGrid />, fx: 'glow' },
-  { path: '/tabs/favorites', prefetch: prefetchFavoritesPage, label: 'Favoriten', icon: <Heart />, fx: 'pop' },
+  { path: '/tabs/categories', prefetch: prefetchCategoriesPage, label: 'Kategorie', icon: <LayoutGrid />, fx: 'glow' },
+  { path: '/tabs/favorites', prefetch: prefetchFavoritesPage, label: 'Favorit', icon: <Heart />, fx: 'pop' },
   { path: '/tabs/weekly', prefetch: prefetchWeeklyPage, label: 'Woche', icon: <CalendarDays />, fx: 'spin' },
   { path: '/tabs/shopping', prefetch: prefetchShoppingPage, label: 'Einkauf', icon: <ShoppingCart />, fx: 'drop' },
   { path: '/tabs/profile', prefetch: prefetchProfilePage, label: 'Profil', icon: <UserRound />, fx: 'wave' },
