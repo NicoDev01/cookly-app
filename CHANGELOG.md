@@ -4,6 +4,19 @@
 ## [Unreleased]
 
 
+## [1.6.0] - 23.12.2026 (Build 60, TestFlight)
+
+### Menüleiste
+- Unter den Symbolen steht wieder, wohin sie führen: Kategorien, Favoriten, Woche, Einkauf, Profil. Die Leiste ist dafür etwas höher.
+
+### Rezeptseite
+- Lange Zutaten sind nur noch so breit wie ihr Text und bleiben auch über mehrere Zeilen ganz rund.
+- Tippst du in der Zubereitung auf eine Zutat, erscheint die Menge nur an dieser Stelle.
+
+### Teilen-Anleitung
+- Neues Beispielrezept: Glasierter Lachs mit Brokkoli.
+
+
 ## [1.6.0] - 23.12.2026 (Build 59, TestFlight)
 
 ### Rezeptseite
