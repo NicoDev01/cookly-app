@@ -37,8 +37,7 @@ const RecipeV0: React.FC<{ recipe: Recipe }> = ({ recipe }) => {
         <Instructions
           instructions={recipe.instructions}
           ingredients={recipe.ingredients}
-          highlightedIndex={highlighted}
-          onToggleHighlight={(index) => setHighlighted((current) => (current === index ? null : index))}
+          onHighlight={setHighlighted}
         />
       </div>
       {isCooking && (

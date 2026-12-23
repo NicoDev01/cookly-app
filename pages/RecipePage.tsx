@@ -149,10 +149,7 @@ const RecipeSlideContent = React.memo(({
         <Instructions
           instructions={recipe.instructions}
           ingredients={recipe.ingredients}
-          highlightedIndex={highlightedIngredientIndex}
-          onToggleHighlight={(index) => {
-            setHighlightedIngredientIndex((current) => current === index ? null : index);
-          }}
+          onHighlight={setHighlightedIngredientIndex}
         />
       </div>
       {isCooking && (

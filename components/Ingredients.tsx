@@ -8,6 +8,7 @@ import { buildLegacyShoppingItemKeys, buildShoppingItemKey } from '../utils/shop
 import { usePersistedQuery } from '../hooks/usePersistedQuery';
 import { isOffline, useOfflineAwareMutation, useOnlineOnly } from '../hooks/useOfflineWrites';
 import { overlayShoppingList } from '../services/offlineOutbox';
+import { useSnugPills } from '../hooks/useSnugPills';
 
 interface IngredientsProps {
   ingredients: Ingredient[];
@@ -74,6 +75,8 @@ const Ingredients: React.FC<IngredientsProps> = ({ ingredients, highlightedIndex
     const onList = shoppingKeySet.has(key) || buildLegacyShoppingItemKeys(name, amount, recipeId).some((k) => shoppingKeySet.has(k));
     return { name, amount, key, onList };
   });
+  const pillsRef = React.useRef<HTMLDivElement>(null);
+  useSnugPills(pillsRef, rows.map((row) => `${row.amount ?? ''} ${row.name}`).join('\n'));
   const missing = rows.filter((row, index) => row.name.trim() && !row.onList && rows.findIndex((r) => r.key === row.key) === index);
   const selectedCount = rows.filter((row) => row.onList).length;
 
@@ -161,7 +164,7 @@ const Ingredients: React.FC<IngredientsProps> = ({ ingredients, highlightedIndex
           </button>
         )}
       </div>
-      <div className="flex flex-wrap gap-2.5">
+      <div ref={pillsRef} className="flex flex-wrap gap-2.5">
         {rows.map(({ name: ingName, amount: ingAmount, onList: isInShoppingList }, index) => {
           const isHighlighted = highlightedIndex === index;
 
@@ -171,7 +174,7 @@ const Ingredients: React.FC<IngredientsProps> = ({ ingredients, highlightedIndex
               onClick={() => toggleIngredient(ingName, ingAmount, isInShoppingList)}
               className={`
                 relative group cursor-pointer select-none transition-all duration-300 ease-out active:scale-95
-                px-3 py-[5px] rounded-full text-sm font-medium 
+                px-3 py-[5px] rounded-full text-sm font-medium text-center [text-wrap:balance]
                 ${getColorClass(index)} 
                 text-black dark:text-white 
                 shadow-neomorphism-pill dark:shadow-dark-neomorphism-pill
@@ -179,8 +182,7 @@ const Ingredients: React.FC<IngredientsProps> = ({ ingredients, highlightedIndex
                 ${isHighlighted ? 'ring-2 ring-black/50 dark:ring-white/50 scale-105 z-10' : ''}
               `}
             >
-              {ingAmount && <span>{ingAmount} </span>}
-              {ingName}
+              <span>{ingAmount ? `${ingAmount} ` : ''}{ingName}</span>
 
               {/* Shopping Badge */}
               <div className={`

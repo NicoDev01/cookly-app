@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Instruction, Ingredient } from '../types';
 import { sanitizeMaterialSymbolName } from '../utils/iconUtils';
 import {
@@ -11,8 +11,8 @@ import {
 interface InstructionsProps {
   instructions: Instruction[];
   ingredients?: Ingredient[];
-  highlightedIndex?: number | null;
-  onToggleHighlight?: (index: number) => void;
+  /** Angetippte Zutat (Index) oder null beim Schließen; markiert sie in der Zutatenliste. */
+  onHighlight?: (index: number | null) => void;
 }
 
 const COLORS = [
@@ -26,16 +26,17 @@ const COLORS = [
 const Instructions: React.FC<InstructionsProps> = ({
   instructions,
   ingredients = [],
-  highlightedIndex,
-  onToggleHighlight,
+  onHighlight,
 }) => {
+  // Nur die angetippte Stelle klappt die Menge aus, auch wenn die Zutat mehrfach vorkommt.
+  const [openMention, setOpenMention] = useState<string | null>(null);
   const keywords = useMemo(() => buildKeywords(ingredients), [ingredients]);
   const keywordPattern = useMemo(
     () => createIngredientTextPattern(keywords.map(({ keyword }) => keyword)),
     [keywords],
   );
 
-  const renderText = (value: unknown) => {
+  const renderText = (value: unknown, stepIndex: number) => {
     const text = typeof value === 'string' ? value : String(value ?? '');
     if (!keywordPattern) return text;
 
@@ -58,30 +59,32 @@ const Instructions: React.FC<InstructionsProps> = ({
 
     for (const { start, end, ingredientIndex } of mergeAdjacentIngredientMatches(text, matches)) {
       const label = text.slice(start, end);
-      const isHighlighted = highlightedIndex === ingredientIndex;
+      const mention = `${stepIndex}-${start}`;
+      const isOpen = openMention === mention;
       const amount = ingredients[ingredientIndex]?.amount?.trim();
       if (start > lastIndex) parts.push(text.slice(lastIndex, start));
       parts.push(
         <button
           type="button"
           key={`${start}-${ingredientIndex}`}
-          aria-expanded={isHighlighted}
+          aria-expanded={isOpen}
           aria-label={`${label}${amount ? `, Menge ${amount}` : ''}`}
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
-            onToggleHighlight?.(ingredientIndex);
+            setOpenMention(isOpen ? null : mention);
+            onHighlight?.(isOpen ? null : ingredientIndex);
           }}
           className="relative inline-flex items-center mx-0.5 align-baseline touch-manipulation after:absolute after:-inset-y-2 after:inset-x-0"
         >
           <span
             className={`px-1.5 py-px rounded-full text-sm font-medium shadow-sm inline-block transition-colors duration-200
               ${COLORS[ingredientIndex % COLORS.length]} text-black dark:text-white
-              ${isHighlighted
+              ${isOpen
               ? 'ring-1 ring-black/25 dark:ring-white/30 opacity-100'
               : 'opacity-90 hover:opacity-100'}`}
           >
-            {label}{isHighlighted && amount ? ` ${amount}` : ''}
+            {label}{isOpen && amount ? ` ${amount}` : ''}
           </span>
         </button>,
       );
@@ -102,7 +105,7 @@ const Instructions: React.FC<InstructionsProps> = ({
             <span className="material-symbols-outlined !text-xl !leading-tight text-gray-500 dark:text-gray-400 pt-0.5">
               {sanitizeMaterialSymbolName(step?.icon) || 'circle'}
             </span>
-            <span className="leading-relaxed">{renderText(step?.text)}</span>
+            <span className="leading-relaxed">{renderText(step?.text, index)}</span>
           </li>
         ))}
       </ol>

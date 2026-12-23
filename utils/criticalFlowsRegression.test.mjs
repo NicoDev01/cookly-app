@@ -39,10 +39,12 @@ test("instruction ingredient pills toggle their amount", async () => {
   const instructions = await source("components/Instructions.tsx");
   const keywordPattern = await source("utils/ingredientKeywordPattern.ts");
 
-  assert.match(recipePage, /current === index \? null : index/);
+  assert.match(recipePage, /onHighlight=\{setHighlightedIngredientIndex\}/);
   assert.match(instructions, /createIngredientTextPattern/);
   assert.match(keywordPattern, /words\.filter\(\(word\) => !STOP_WORDS\.has\(word\.toLowerCase\(\)\)\)/);
-  assert.match(instructions, /isHighlighted && amount \? ` \$\{amount\}` : ''/);
+  assert.match(instructions, /isOpen && amount \? ` \$\{amount\}` : ''/);
+  // Nur die angetippte Stelle klappt auf, nicht jede Nennung der Zutat.
+  assert.match(instructions, /isOpen = openMention === mention/);
   assert.doesNotMatch(instructions, /right-full/);
   assert.match(instructions, /py-px/);
 });

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import RecipeMeta from '../RecipeMeta';
 import RecipeSourcePill from '../RecipeSourcePill';
 import Instructions from '../Instructions';
 import { sizedImageUrl } from '../../utils/imageUrl';
+import { useSnugPills } from '../../hooks/useSnugPills';
 import type { Recipe } from '../../types';
 
 const Bone: React.FC<{ className?: string }> = ({ className = '' }) => (
@@ -32,6 +33,8 @@ const ImportingRecipe: React.FC<{
   stepCount: number;
   onBack: () => void;
 }> = ({ image, imageInstant, recipe, ingredientCount, stepCount, onBack }) => {
+  const pillsRef = useRef<HTMLDivElement>(null);
+  useSnugPills(pillsRef, `${recipe?._id ?? recipe?.title ?? ''}-${ingredientCount}`);
   const pillBones = recipe ? recipe.ingredients.length - ingredientCount : PILL_WIDTHS.length;
   const stepBones = recipe ? recipe.instructions.length - stepCount : SKELETON_STEPS;
 
@@ -56,14 +59,13 @@ const ImportingRecipe: React.FC<{
 
         <div className="mt-6">
           <h2 className="text-xl font-bold mb-4 text-[#111718] dark:text-white">Zutaten</h2>
-          <div className="flex flex-wrap gap-2.5">
+          <div ref={pillsRef} className="flex flex-wrap gap-2.5">
             {recipe?.ingredients.slice(0, ingredientCount).map((ing, index) => (
               <div
                 key={`${ing.name}-${index}`}
-                className={`imp-pill-in relative px-3 py-[5px] rounded-full text-sm font-medium ${INGREDIENT_COLORS[index % INGREDIENT_COLORS.length]} text-black shadow-neomorphism-pill`}
+                className={`imp-pill-in relative px-3 py-[5px] rounded-full text-sm font-medium text-center [text-wrap:balance] ${INGREDIENT_COLORS[index % INGREDIENT_COLORS.length]} text-black shadow-neomorphism-pill`}
               >
-                {ing.amount && <span>{ing.amount} </span>}
-                {ing.name}
+                <span>{ing.amount ? `${ing.amount} ` : ''}{ing.name}</span>
               </div>
             ))}
             {Array.from({ length: Math.max(0, pillBones) }, (_, i) => (
