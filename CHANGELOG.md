@@ -4,6 +4,14 @@
 ## [Unreleased]
 
 
+## [1.6.0] - 23.12.2026 (Build 61, TestFlight)
+
+### Menüleiste
+- Die Texte sind kürzer: „Kategorie“ und „Favorit“. Damit bleibt genug Abstand zur Blase.
+- Der Text des aktiven Eintrags ist grün.
+- Mit der iPhone-Einstellung „Bewegung reduzieren“ steht die Blase sofort am richtigen Eintrag.
+
+
 ## [1.6.0] - 23.12.2026 (Build 60, TestFlight)
 
 ### Menüleiste
