@@ -64,6 +64,8 @@ type Props = {
   onRename: (name: string) => Promise<boolean>;
   /** `true`, wenn angekommen; Fehler meldet die Seite selbst. */
   onSendFeedback: (message: string, email: string, requestId: string) => Promise<boolean>;
+  /** Öffnet das Bewertungsfeld im Store; fehlt, wo es keinen öffentlichen Store-Eintrag gibt. */
+  onRate?: () => void;
 };
 
 const cardClass = 'block w-full bg-card-light dark:bg-card-dark rounded-xl shadow-neo-light-convex p-4 text-left';
@@ -94,6 +96,7 @@ const ProfileView: React.FC<Props> = ({
   onRestore,
   onRename,
   onSendFeedback,
+  onRate,
 }) => {
   const [sheet, setSheet] = useState<'account' | 'feedback' | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -279,6 +282,11 @@ const ProfileView: React.FC<Props> = ({
             <button type="button" onClick={() => setSheet('feedback')} className={cn(softButton, 'w-64 text-text-primary-light dark:text-text-primary-dark hover:text-primary')}>
               Feedback und Hilfe
             </button>
+            {onRate && (
+              <button type="button" onClick={onRate} className={cn(softButton, 'w-64 text-text-primary-light dark:text-text-primary-dark hover:text-primary')}>
+                Cookly bewerten
+              </button>
+            )}
 
             {/* Nur Icon und Schalter: Die Glocke erklärt sich selbst. */}
             <button

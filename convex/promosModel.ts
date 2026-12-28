@@ -13,6 +13,9 @@ export const XMAS_GIFT = {
 
 export type PromoAccount = { subscription?: string; seenPromos?: string[] };
 
+/** Bewertungsabfrage (COOK-29): einmal pro Konto, erst wenn Cookly wirklich genutzt wird. */
+export const REVIEW_PROMPT = { id: "review-prompt", minRecipes: 20, minAccountAgeMs: 7 * 24 * 60 * 60 * 1000 } as const;
+
 /** Läuft die Aktion noch und hat das Konto sie noch nicht geöffnet oder weggeklickt? */
 export function giftAvailable(user: PromoAccount, now: number) {
   return now < XMAS_GIFT.endsAt && !(user.seenPromos ?? []).includes(XMAS_GIFT.id);

@@ -15,7 +15,8 @@ import Ingredients from '../components/Ingredients';
 import Instructions from '../components/Instructions';
 import CookMode from '../components/CookMode';
 import CookTimerPills from '../components/CookTimerPills';
-import { useCookTimers } from '../hooks/useCookTimers';
+import { timerLeft, useCookTimers } from '../hooks/useCookTimers';
+import { setSawRecipe, useReviewPrompt } from '../hooks/useReviewPrompt';
 import { scaleAmount } from '../utils/scaleAmount';
 import { sizedImageUrl } from '../utils/imageUrl';
 import { trackSlideWindow } from '../utils/slideWindow';
@@ -57,9 +58,11 @@ const RecipeSlideContent = React.memo(({
   onEdit, 
   onDelete, 
   onSidebarToggle,
+  onStartCooking,
 }: { 
   recipeId: Id<"recipes">;
   heroPreview?: RecipeNavState["heroPreview"];
+  onStartCooking: () => void;
   onEdit: (recipe: Recipe) => void;
   onDelete: (id: Id<"recipes">) => void;
   onSidebarToggle: () => void;
@@ -86,10 +89,14 @@ const RecipeSlideContent = React.memo(({
   const [isCooking, setIsCooking] = useState(false);
   const [cookStep, setCookStep] = useState(0);
   const timers = useCookTimers(recipeId);
+  const [justCooked, setJustCooked] = useState(false);
+  useReviewPrompt(justCooked, 1500);
   const openCooking = useCallback((step?: number) => {
+    onStartCooking();
+    setJustCooked(false);
     if (step !== undefined) setCookStep(step);
     setIsCooking(true);
-  }, []);
+  }, [onStartCooking]);
   const closeCooking = useCallback(() => setIsCooking(false), []);
 
   if (!recipe) {
@@ -165,6 +172,10 @@ const RecipeSlideContent = React.memo(({
             setIsCooking(false);
             setCookStep(0);
             timers.clearDone();
+            // Läuft noch ein Timer, wird noch gekocht: dann nicht fragen.
+            if (timers.timers.some((t) => timerLeft(t, Date.now()) > 0)) return;
+            setJustCooked(true);
+            setSawRecipe(true);
           }}
         />
       )}
@@ -197,10 +208,12 @@ const RecipeSlide = ({
   onEdit, 
   onDelete, 
   onSidebarToggle,
+  onStartCooking,
 }: { 
   id: Id<"recipes">;
   isVisible: boolean;
   heroPreview?: RecipeNavState["heroPreview"];
+  onStartCooking: () => void;
   onEdit: (recipe: Recipe) => void;
   onDelete: (id: Id<"recipes">) => void;
   onSidebarToggle: () => void;
@@ -215,6 +228,7 @@ const RecipeSlide = ({
       onEdit={onEdit} 
       onDelete={onDelete} 
       onSidebarToggle={onSidebarToggle} 
+      onStartCooking={onStartCooking}
     />
   );
 };
@@ -345,6 +359,15 @@ const RecipePage: React.FC = () => {
   });
 
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  // Erneut geöffnetes Rezept: Kandidat für die Bewertungsabfrage.
+  const [reopenedId, setReopenedId] = useState<Id<"recipes"> | null>(null);
+  // Direkt nach einem Import wird nicht gefragt, auch nicht beim Zurückgehen zur Übersicht.
+  const [fromImport] = useState(() => !!(location.state as RecipeNavState | null)?.seamless
+    || new URLSearchParams(location.search).get('edit') === '1');
+  const cancelReviewPrompt = useCallback(() => {
+    setReopenedId(null);
+    setSawRecipe(false);
+  }, []);
   const activeRecipeIdRef = useRef(routeRecipeId);
   // Um diese Folie herum sind die Nachbarn aufgebaut; folgt dem Wischen erst, wenn das Karussell steht.
   const [windowIndex, setWindowIndex] = useState(initialIndex);
@@ -364,12 +387,18 @@ const RecipePage: React.FC = () => {
     const key = `cookly.recipeOpened.${recipeId}`;
     const lastOpened = Number(localStorage.getItem(key) || 0);
     const now = Date.now();
-    capture(lastOpened && now - lastOpened >= 86_400_000 ? 'recipe_reopened' : 'recipe_opened', {
+    const reopened = !!lastOpened && now - lastOpened >= 86_400_000;
+    if (reopened) setReopenedId(recipeId);
+    if (!fromImport) setSawRecipe(true);
+    capture(reopened ? 'recipe_reopened' : 'recipe_opened', {
       recipeId,
       recipeAgeDays: lastOpened ? Math.floor((now - lastOpened) / 86_400_000) : 0,
     });
     localStorage.setItem(key, String(now));
-  }, [recipeIds, currentIndex]);
+  }, [recipeIds, currentIndex, fromImport]);
+
+  // Nicht sofort unterbrechen: nur wer kurz beim Rezept bleibt und weder kocht noch bearbeitet, wird gefragt.
+  useReviewPrompt(!!reopenedId && reopenedId === recipeIds?.[currentIndex] && !isAddModalOpen, 5000);
 
   // Ensure we jump to the correct slide when data loads
   useEffect(() => {
@@ -501,6 +530,7 @@ const RecipePage: React.FC = () => {
                 onEdit={handleEdit}
                 onDelete={handleDelete}
                 onSidebarToggle={handleSidebarToggle}
+                onStartCooking={cancelReviewPrompt}
               />
             ))}
           </div>

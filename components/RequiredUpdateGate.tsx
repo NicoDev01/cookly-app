@@ -10,9 +10,8 @@ import { RequiredUpdateCard } from './RequiredUpdateCard';
 import { isUpdateRequired } from '../services/requiredUpdate';
 import { registerBackButtonOverride } from '../services/backButtonOverride';
 import { logger } from '../utils/logger';
+import { IOS_APP_ID } from '../utils/appInfo';
 
-/** Apple-ID aus https://apps.apple.com/de/app/id6809963985 (docs/APP_STORE_LISTING_1.5.0.md). */
-const IOS_APP_ID = '6809963985';
 /** Cookly steht sicher im deutschen Store; die Versionsabfrage läuft gegen diesen Store. */
 const IOS_STORE_COUNTRY = 'de';
 /** Nur im Dev-Server: localStorage-Schalter, um die Karte im Browser über jedem Tab zu prüfen. */

@@ -3,6 +3,10 @@
 
 ## [Unreleased]
 
+### Bewertung
+- Ab 20 Rezepten und 7 Tagen Kontoalter fragt Cookly einmal nach einer Bewertung: nach dem Kochmodus, beim erneuten Öffnen eines Rezepts oder zurück in der Kategorien-Übersicht, jeweils erst in einem ruhigen Moment ohne offenes Fenster.
+- Im Profil gibt es auf dem iPhone „Cookly bewerten“.
+
 ### Weihnachtsgeschenk
 - Popup, Bilder und Lab-Entwürfe sind nach Ablauf der Aktion entfernt. Gebuchte Importe bleiben.
 

@@ -55,6 +55,7 @@ export default function ProfileV0() {
         setUser((u) => ({ ...u, name }));
         return true;
       }}
+      onRate={os === 'ios' ? () => showToast('Labor: Hier öffnet sich der App Store mit dem Bewertungsfeld.') : undefined}
       onSendFeedback={async () => {
         await wait(800);
         return true;

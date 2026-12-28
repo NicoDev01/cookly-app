@@ -9,6 +9,7 @@ import EmptyState from '../components/EmptyState';
 import { prefetchCategoryRecipesPage, prefetchRecipePage } from '../prefetch';
 import { useDebounce } from 'use-debounce';
 import { useModal } from '../contexts/ModalContext';
+import { hasSeenRecipe, useReviewPrompt } from '../hooks/useReviewPrompt';
 import { getCategoryPreviewImages } from '../utils/categoryPreviewImages';
 import { inputClass, inputIcon, inputShell } from '../components/ui/tabStyles';
 
@@ -101,6 +102,8 @@ const CategoriesPage: React.FC = () => {
 
   // Ergebnisliste sofort weg, wenn das Feld leer ist; sonst Treffer zum entprellten Begriff.
   const isFiltering = searchQuery.trim().length > 0;
+  // Zurück von einem Rezept und kurz Ruhe: ein guter Moment für die Bewertungsabfrage.
+  useReviewPrompt(isActiveRoute && !isFiltering && hasSeenRecipe(), 6000);
 
   // URL von außen geändert (Tab erneut angetippt, alter ?ingredients=-Link): Feld übernimmt sie.
   // Eigene Schreibvorgänge erkennt man daran, dass sie dem entprellten Begriff entsprechen.

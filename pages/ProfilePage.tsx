@@ -4,13 +4,14 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useAuthActions } from '@convex-dev/auth/react';
 import { Capacitor } from '@capacitor/core';
 import { useQuery, useAction, useMutation } from 'convex/react';
+import { AppLauncher } from '@capacitor/app-launcher';
 import { api } from '@/convex/_generated/api';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useNotification } from '../contexts/NotificationContext';
 import { getUserErrorMessage } from '../utils/userErrors';
 import { clearLogs, logger } from '../utils/logger';
 import { createUuid } from '../utils/uuid';
-import { APP_VERSION } from '../utils/appInfo';
+import { APP_VERSION, IOS_APP_ID } from '../utils/appInfo';
 import { isOffline, OFFLINE_MESSAGE } from '../hooks/useOfflineWrites';
 import { useQueryCache } from '../contexts/QueryCacheContext';
 import ProUnlocked from '../components/subscribe/ProUnlocked';
@@ -214,6 +215,11 @@ export const ProfilePage: React.FC = () => {
         store={{ ios: 'App Store' as const, android: 'Play Store' as const }[Capacitor.getPlatform()]}
         onRestore={handleRestore}
         onRename={(name) => sendOnline(() => updateName({ name }), 'Rename')}
+        // Android ist noch nicht öffentlich im Play Store.
+        onRate={Capacitor.getPlatform() === 'ios'
+          ? () => void AppLauncher.openUrl({ url: `https://apps.apple.com/app/id${IOS_APP_ID}?action=write-review` })
+              .catch((error: unknown) => logger.warn('Profile', 'open store failed', error))
+          : undefined}
         onSendFeedback={(message, email, requestId) =>
           sendOnline(() => sendFeedback({ requestId, message, email, client: `${APP_VERSION} (${Capacitor.getPlatform()})` }), 'Feedback')}
       />
