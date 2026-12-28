@@ -1,51 +1,62 @@
-import React, { useState } from 'react';
-import HowItWorksModal from './HowItWorksModal';
-import { ONB_IMG } from './onboarding/onboardingData';
+import React, { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { capture } from '../services/analytics';
+import { preferredSharePlatform } from '../utils/sharePlatform';
+import { openApp } from './addRecipe/openApp';
+import { FittedShareDemo } from './addRecipe/shareDemo/FittedShareDemo';
+import { PlatformPills } from './addRecipe/shareDemo/PlatformPills';
+import type { DemoOs, DemoPlatform } from './addRecipe/shareDemo/kit';
+import { C } from './addRecipe/ui';
+
+/** Echte Rezepte zum Ausprobieren: Der Nutzer landet in der App und teilt von dort wie im Film. */
+const EXAMPLES: Record<DemoPlatform, string> = {
+  instagram: 'https://www.instagram.com/reel/DUIdyKlDOaX/',
+  tiktok: 'https://www.tiktok.com/@servedbyjoey/video/7321434448229141792',
+  facebook: 'https://www.facebook.com/share/r/1AiDe5uE4M/',
+  web: 'https://biancazapatka.com/de/wprm_print/einfache-pilz-pasta-mit-spinat-vegan',
+};
+
+/** Unterkante auf Höhe des Plus-Buttons (AppNav), damit die beiden Alternativen links daneben passen. */
+const ABOVE_NAV = 'calc(max(10px, var(--safe-area-inset-bottom, 0px) - 10px) + 76px)';
+const ALTERNATIVE = 'h-12 flex-auto whitespace-nowrap rounded-full bg-white px-3 text-[14px] font-bold transition-transform active:scale-[0.98]';
 
 interface EmptyStateProps {
   openAddModal: (options?: { initialTab?: 'ai' | 'manual' }) => void;
+  /** Quellen aus dem Onboarding, bestimmen die vorausgewählte Plattform. */
+  sources?: string[];
+  /** Nur fürs Labor, in der App entscheidet das Gerät. */
+  os?: DemoOs;
 }
 
-const EmptyState: React.FC<EmptyStateProps> = ({ openAddModal }) => {
-  const [isHowItWorksOpen, setIsHowItWorksOpen] = useState(false);
+/** Leeres Kochbuch: Teilen-Film je Plattform statt einer Anleitung hinter einem Knopf (COOK-39). */
+const EmptyState: React.FC<EmptyStateProps> = ({ openAddModal, sources, os = Capacitor.getPlatform() === 'ios' ? 'ios' : 'android' }) => {
+  const [picked, setPicked] = useState<DemoPlatform | null>(null);
+  const platform = picked ?? preferredSharePlatform(sources);
+  const [caption, setCaption] = useState('');
+
+  useEffect(() => capture('empty_state_viewed', { screen: 'categories' }), []);
+
+  const tryExample = () => {
+    capture('first_action_started', { entryPoint: 'empty_state', source: platform });
+    void openApp(EXAMPLES[platform]);
+  };
 
   return (
     <div
-      className="flex flex-col items-center justify-center px-6 py-8 animate-in fade-in"
-      style={{ paddingTop: 'calc(var(--safe-area-inset-top, 0px) + 1.5rem)' }}
+      className="mx-auto flex h-[max(100dvh,560px)] w-full max-w-md flex-col px-6"
+      style={{ color: C.ink, paddingTop: 'calc(var(--safe-area-inset-top, 0px) + 0.75rem)', paddingBottom: ABOVE_NAV }}
     >
-      {/* Headline - oben, groß, zentriert */}
-      <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-center mb-6">
-        Willkommen bei <br />
-        <span className="text-primary italic">Cookly</span>
-      </h1>
-
-      {/* Mascot-Bild - darunter, prominent für Willkommens-Screen */}
-      <img
-        src={ONB_IMG.setup}
-        alt="Cookly Maskottchen"
-        className="w-64 sm:w-80 h-auto object-contain mb-6"
-      />
-
-      {/* Subtext - darunter */}
-      <p className="text-body text-text-secondary-light dark:text-text-secondary-dark text-center max-w-sm mb-6">
-        Dein Kochbuch ist noch leer.
-      </p>
-
-      {/* Button - darunter, mobile-optimiert */}
-      <button
-        onClick={() => setIsHowItWorksOpen(true)}
-        className="min-h-[44px] px-6 py-3 rounded-xl bg-primary text-white font-semibold shadow-neo-light-convex hover:bg-primary-dark active:scale-95 transition-all touch-btn touch-manipulation"
-      >
-        So funktionierts
+      <h1 className="flex-none pb-3 text-center text-[26px] font-extrabold leading-tight tracking-[-0.015em]">Hol dir dein erstes Rezept</h1>
+      <PlatformPills value={platform} onChange={setPicked} className="justify-center" />
+      <p className="flex-none py-3 text-center text-[17px] font-bold" style={{ color: C.cta }}>{caption || ' '}</p>
+      <FittedShareDemo platform={platform} os={os} onCaption={setCaption} />
+      <button type="button" onClick={tryExample} className="mt-4 h-[52px] w-full flex-none rounded-full bg-primary text-[16px] font-bold text-white transition-transform active:scale-[0.98]">
+        Jetzt ausprobieren
       </button>
-
-      {/* How it works Modal (Portal-based, overlays everything including AppNav) */}
-      <HowItWorksModal
-        isOpen={isHowItWorksOpen}
-        onClose={() => setIsHowItWorksOpen(false)}
-        openAddModal={openAddModal}
-      />
+      <div className="mt-3 flex flex-none gap-2 pr-[68px]">
+        <button type="button" onClick={() => openAddModal({ initialTab: 'ai' })} className={ALTERNATIVE}>Foto scannen</button>
+        <button type="button" onClick={() => openAddModal({ initialTab: 'manual' })} className={ALTERNATIVE}>Selbst schreiben</button>
+      </div>
     </div>
   );
 };

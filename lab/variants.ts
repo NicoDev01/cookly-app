@@ -17,6 +17,7 @@ import AddBackdrop from './add/shared/AddBackdrop';
 import SocialV0 from './social/v0/SocialV0';
 import { OverlayCard, OverlaySystem } from './overlay/OverlayDemo';
 import CategoriesV0 from './categories/v0/CategoriesV0';
+import EmptyV0 from './empty/EmptyV0';
 import LoginV0 from './login/v0/LoginV0';
 import OnboardingPreview from './onboarding/OnboardingPreview';
 import { UpdateBanner, UpdateReady, UpdateSheet } from './update/UpdatePreview';
@@ -196,6 +197,21 @@ export const LAB_SCREENS: LabScreenDef[] = [
     background: 'bg-background-light dark:bg-background-dark',
     variants: [
       { id: 'v0', title: 'Original', note: 'Markup aus pages/CategoriesPage (15.11.2026) mit Testdaten statt Convex.', Component: CategoriesV0 },
+    ],
+  },
+  {
+    id: 'empty',
+    title: 'Leeres Kochbuch',
+    background: 'bg-background-light dark:bg-background-dark',
+    states: [
+      { label: 'Instagram', search: '' },
+      { label: 'TikTok', search: '?p=tiktok' },
+      { label: 'Facebook', search: '?p=facebook' },
+      { label: 'Web', search: '?p=web' },
+      { label: 'Android', search: '?os=android' },
+    ],
+    variants: [
+      { id: 'v0', title: 'Original', note: 'Echte Komponente aus der App (components/EmptyState), Teilen-Film seit 28.12.2026. Nicht verändern.', Component: EmptyV0 },
     ],
   },
   {

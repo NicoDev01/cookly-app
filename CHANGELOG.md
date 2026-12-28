@@ -3,6 +3,11 @@
 
 ## [Unreleased]
 
+### Leeres Kochbuch
+- Statt „So funktionierts“ läuft direkt der Teilen-Film, umschaltbar zwischen Instagram, TikTok, Facebook und Web. Die Quelle aus dem Onboarding ist vorausgewählt.
+- „Jetzt ausprobieren“ öffnet ein Beispielrezept auf der gewählten Plattform, daneben stehen Foto scannen und Selbst schreiben.
+- Die Plattform-Pillen gehen weich auf und zu, auch im Plus-Menü. Der Zeigefinger im Film hat keinen durchsichtigen Strich mehr.
+
 ### Bewertung
 - Ab 20 Rezepten und 7 Tagen Kontoalter fragt Cookly einmal nach einer Bewertung: nach dem Kochmodus, beim erneuten Öffnen eines Rezepts oder zurück in der Kategorien-Übersicht, jeweils erst in einem ruhigen Moment ohne offenes Fenster.
 - Im Profil gibt es auf dem iPhone „Cookly bewerten“.

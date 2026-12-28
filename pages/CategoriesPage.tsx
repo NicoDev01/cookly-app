@@ -210,6 +210,8 @@ const CategoriesPage: React.FC = () => {
   }, [stats, allRecipes]);
 
   const isEmptyState = !categoriesLoading && !isFiltering && categoriesList.length > 0 && categoriesList[0].count === 0;
+  // Nur für die Vorauswahl im leeren Kochbuch; AppNav hält dieselbe Query ohnehin offen.
+  const currentUser = useQuery(api.users.getCurrentUser, isEmptyState ? {} : 'skip');
 
   const filteredRecipes = React.useMemo(() => shownResult?.recipes ?? [], [shownResult]);
   const filteredIds = React.useMemo(() => filteredRecipes.map((r) => r._id), [filteredRecipes]);
@@ -448,12 +450,10 @@ const CategoriesPage: React.FC = () => {
               )}
 
               {/* Empty State - zeige wenn keine Rezepte vorhanden */}
-              {!categoriesLoading && !isFiltering && categoriesList.length > 0 && categoriesList[0].count === 0 && (
-                <EmptyState openAddModal={openAddModal} />
-              )}
+              {isEmptyState && <EmptyState openAddModal={openAddModal} sources={currentUser?.recipeSources} />}
 
               {/* PERFORMANCE (AC-1): Virtualisierte Kategorien-Liste */}
-              {categoriesList.length > 0 && (
+              {categoriesList.length > 0 && !isEmptyState && (
                 <div className="grid grid-cols-1 gap-4 p-6 pb-4 pt-4">
                   {categoriesList.map((category) => {
                     // Special case for "Alle Rezepte" card
@@ -515,7 +515,7 @@ const CategoriesPage: React.FC = () => {
             </>
           )}
         </div>
-        <div style={{ height: 'calc(var(--nav-height) + var(--safe-area-inset-bottom, 0px))' }} className="w-full shrink-0" />
+        {!isEmptyState && <div style={{ height: 'calc(var(--nav-height) + var(--safe-area-inset-bottom, 0px))' }} className="w-full shrink-0" />}
       </div>
     </div>
   );

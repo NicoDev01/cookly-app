@@ -8,7 +8,7 @@ import './phone.css';
 
 const tabs = ['categories', 'favorites', 'weekly', 'shopping', 'profile'];
 const backdrop: Record<string, string> = {
-  menu: 'shopping', add: 'favorites', update: 'favorites', 'update-required': 'favorites',
+  menu: 'shopping', empty: 'categories', add: 'favorites', update: 'favorites', 'update-required': 'favorites',
 };
 
 type Preview = { def: LabScreenDef; entry: LabVariant; recipe: Recipe };

@@ -2,7 +2,6 @@ import React, { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSt
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
-import { AppLauncher } from '@capacitor/app-launcher';
 import { Camera, ChevronRight, ClipboardPaste, Globe, Link2, PenLine, X, type LucideIcon } from 'lucide-react';
 import { SiFacebook, SiInstagram, SiTiktok } from 'react-icons/si';
 import { useModal } from '../../contexts/ModalContext';
@@ -10,9 +9,10 @@ import { useNotification } from '../../contexts/NotificationContext';
 import { detectImportTarget, type ImportProvider } from '../../utils/importTarget';
 import { registerBackButtonOverride } from '../../services/backButtonOverride';
 import { capture } from '../../services/analytics';
-import { logger } from '../../utils/logger';
-import { ShareDemo } from './shareDemo/ShareDemo';
-import { SCREEN, type DemoOs, type DemoPlatform } from './shareDemo/kit';
+import { FittedShareDemo } from './shareDemo/FittedShareDemo';
+import { DEMO_TABS, PlatformPills } from './shareDemo/PlatformPills';
+import type { DemoOs, DemoPlatform } from './shareDemo/kit';
+import { openApp } from './openApp';
 import PhotoStep from './PhotoStep';
 import { Badge, C, Header, IG, Row } from './ui';
 import { animateHeightFrom, useAnimatedClose, useDragToDismiss } from './motion';
@@ -33,13 +33,6 @@ const PROVIDERS: Record<ImportProvider, { label: string; bg: string; icon: React
   facebook: { label: 'Facebook-Beitrag', bg: '#0866FF', icon: <SiFacebook size={14} /> },
   website: { label: 'Webseite', bg: C.cta, icon: <Globe size={14} strokeWidth={2.2} /> },
 };
-
-const DEMO_TABS: { id: DemoPlatform; label: string; bg: string; icon: React.ReactNode; app?: string; url?: string }[] = [
-  { id: 'instagram', label: 'Instagram', bg: IG, icon: <SiInstagram size={13} />, app: 'Instagram', url: 'https://www.instagram.com/' },
-  { id: 'tiktok', label: 'TikTok', bg: '#000', icon: <SiTiktok size={13} />, app: 'TikTok', url: 'https://www.tiktok.com/' },
-  { id: 'facebook', label: 'Facebook', bg: '#0866FF', icon: <SiFacebook size={13} />, app: 'Facebook', url: 'https://www.facebook.com/' },
-  { id: 'web', label: 'Web', bg: C.cta, icon: <Globe size={13} strokeWidth={2.4} /> },
-];
 
 const initialStep = (tab: 'ai' | 'manual' | null, importUrl: string | null): Step =>
   importUrl || tab === 'manual' ? 'manual' : tab === 'ai' ? 'photo' : 'start';
@@ -165,59 +158,16 @@ const Tile: React.FC<{ icon: LucideIcon; tint: string; tintBg: string; title: st
   </button>
 );
 
-/** Öffnet die App über ihren Web-Link: Android/iOS reichen ihn an die installierte App weiter, sonst Browser. */
-const openApp = async (url: string) => {
-  try {
-    if (Capacitor.isNativePlatform()) await AppLauncher.openUrl({ url });
-    else window.open(url, '_blank', 'noopener');
-  } catch (error) {
-    logger.warn('AddRecipe', 'Could not open app', error);
-  }
-};
-
 const Apps: React.FC<{ os: DemoOs; onBack: () => void; onLink: () => void }> = ({ os, onBack, onLink }) => {
-  const haptic = useHaptic();
   const [platform, setPlatform] = useState<DemoPlatform>('instagram');
   const [caption, setCaption] = useState('');
   const tab = DEMO_TABS.find((d) => d.id === platform)!;
-  // Handy so groß, wie die Höhe zwischen Überschrift und Buttons erlaubt (Rahmen 12 px).
-  const boxRef = useRef<HTMLDivElement>(null);
-  const [phoneWidth, setPhoneWidth] = useState(0);
-  useLayoutEffect(() => {
-    const box = boxRef.current;
-    if (!box) return;
-    const fit = () => setPhoneWidth(Math.floor(Math.min(240, ((box.clientHeight - 12) * SCREEN.w) / SCREEN.h)));
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, []);
   return (
     <div className="flex h-[calc(92dvh-20px)] min-h-0 flex-col">
       <div className="px-5"><Header title="Aus Apps speichern" onBack={onBack} /></div>
-      <div className="flex flex-none gap-2 overflow-x-auto px-5 pb-3 scrollbar-hide">
-        {DEMO_TABS.map((d) => (
-          <button
-            key={d.id}
-            type="button"
-            onClick={() => {
-              if (d.id !== platform) void haptic.selection();
-              setPlatform(d.id);
-            }}
-            aria-label={d.label}
-            aria-pressed={d.id === platform}
-            className={`flex flex-none items-center gap-1.5 rounded-full py-1.5 pl-1.5 text-[14px] font-bold transition-colors ${d.id === platform ? 'pr-3.5' : 'pr-1.5'}`}
-            style={{ background: d.id === platform ? C.ink : '#fff', color: d.id === platform ? '#fff' : C.ink }}
-          >
-            <Badge bg={d.bg} size={28}>{d.icon}</Badge>
-            {d.id === platform && d.label}
-          </button>
-        ))}
-      </div>
+      <PlatformPills value={platform} onChange={setPlatform} className="overflow-x-auto px-5 pb-3 scrollbar-hide" />
       <p className="flex-none pb-3 text-center text-[19px] font-extrabold tracking-[-0.01em]" aria-live="polite">{caption || ' '}</p>
-      <div ref={boxRef} className="min-h-0 flex-1 overflow-hidden px-5">
-        {phoneWidth > 0 && <ShareDemo key={`${platform}-${os}`} platform={platform} os={os} width={phoneWidth} onCaption={setCaption} />}
-      </div>
+      <FittedShareDemo platform={platform} os={os} onCaption={setCaption} className="overflow-hidden px-5" />
       <div className="flex flex-none flex-col items-center gap-1 px-5 pt-4">
         {tab.app && tab.url ? (
           <button type="button" onClick={() => void openApp(tab.url!)} className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[16px] font-bold text-white active:scale-[0.98]" style={{ background: tab.bg }}>

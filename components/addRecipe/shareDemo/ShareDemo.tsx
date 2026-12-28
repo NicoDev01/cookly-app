@@ -176,7 +176,7 @@ export const ShareDemo: React.FC<{ platform: DemoPlatform; os: DemoOs; width: nu
             )}
             <span className={`sd-finger ${ring ? 'opacity-100' : 'opacity-0'}`} style={{ left: finger.x, top: finger.y }}>
               <span key={s.tap ? `${s.tap}-${run}` : 'idle'} className={`block ${s.tap ? 'sd-press' : ''}`}>
-                <Pointer size={56} fill="#fff" color={INK} strokeWidth={1.4} />
+                <Finger />
               </span>
             </span>
           </div>
@@ -222,6 +222,16 @@ const CooklyScene: React.FC<{ os: DemoOs; t: number; provider: 'website' | 'soci
 };
 
 const INK = '#15241b';
+
+/** Lucides Hand besteht aus offenen Linien: Mit `fill` bleibt zwischen Fingern und Handfläche ein durchsichtiger Strich. Deshalb weiße Silhouette darunter. */
+const Finger: React.FC = () => (
+  <span className="relative block size-14">
+    <svg viewBox="0 0 24 24" className="absolute inset-0 size-full" fill="#fff">
+      <path d="M8 2a2 2 0 0 0-2 2v10l-.17-.16a2 2 0 0 0-2.83 2.82l3.6 3.6C7.5 21.14 9.2 22 12 22h2a8 8 0 0 0 8-8v-3a2 2 0 0 0-4 0v-1a2 2 0 0 0-4 0V9a2 2 0 0 0-4 0V4a2 2 0 0 0-2-2Z" />
+    </svg>
+    <Pointer size={56} color={INK} strokeWidth={1.4} className="relative" />
+  </span>
+);
 
 /**
  * Ring um das Ziel (erscheint, wenn die Kamera angekommen ist, pulsiert leicht), Finger gleitet mit,
