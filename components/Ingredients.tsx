@@ -15,9 +15,11 @@ interface IngredientsProps {
   highlightedIndex?: number | null;
   recipeId?: Id<"recipes">;
   recipeTitle?: string;
+  firstIngredientRef?: React.Ref<HTMLDivElement>;
+  onIngredientAdded?: () => void;
 }
 
-const Ingredients: React.FC<IngredientsProps> = ({ ingredients, highlightedIndex, recipeId, recipeTitle }) => {
+const Ingredients: React.FC<IngredientsProps> = ({ ingredients, highlightedIndex, recipeId, recipeTitle, firstIngredientRef, onIngredientAdded }) => {
   // Gleiche Liste wie der Einkaufstab: auch offline aus dem Cache, mit offline Entferntem darübergelegt.
   const shoppingItems = usePersistedQuery(api.shopping.getShoppingList, {}, 'shopping-list', overlayShoppingList);
   // Hinzufügen ist nicht idempotent: offline gesperrt. Entfernen geht über die Outbox.
@@ -123,7 +125,10 @@ const Ingredients: React.FC<IngredientsProps> = ({ ingredients, highlightedIndex
       void removeAll({ ids }).catch(() => undefined);
       return;
     }
-    onlineOnly(() => void toggleShoppingItem({ name, amount, recipeId }));
+    onlineOnly(() => {
+      if (!onList) onIngredientAdded?.();
+      void toggleShoppingItem({ name, amount, recipeId });
+    });
   };
   const showSelectAll = !!recipeId && selectedCount > 0;
   const allSelected = missing.length === 0;
@@ -171,6 +176,7 @@ const Ingredients: React.FC<IngredientsProps> = ({ ingredients, highlightedIndex
           return (
             <div 
               key={`${ingName}-${index}`}
+              ref={index === 0 ? firstIngredientRef : undefined}
               onClick={() => toggleIngredient(ingName, ingAmount, isInShoppingList)}
               className={`
                 relative group cursor-pointer select-none transition-all duration-300 ease-out active:scale-95

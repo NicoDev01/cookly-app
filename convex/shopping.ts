@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { Id } from "./_generated/dataModel";
 import { storeAnalyticsEvent } from "./analytics";
+import { claimStartGuideStep } from "./promos";
 import { getRecipeThumbnailUrl } from "./recipeThumbnails";
 import { getAuthenticatedUserId } from "./lib/authUser";
 
@@ -156,7 +157,7 @@ export const addShoppingItem = mutation({
 
     if (legacyExisting) return legacyExisting._id;
 
-    return await ctx.db.insert("shoppingItems", {
+    const itemId = await ctx.db.insert("shoppingItems", {
       userId,
       name: args.name,
       normalizedName,
@@ -167,6 +168,8 @@ export const addShoppingItem = mutation({
       recipeTitle,
       createdAt: Date.now(),
     });
+    await claimStartGuideStep(ctx, userId, "shopping");
+    return itemId;
   },
 });
 
@@ -231,6 +234,7 @@ export const addRecipesToShoppingList = mutation({
       }
       if (itemsAdded > before) recipesAdded++;
     }
+    if (itemsAdded > 0) await claimStartGuideStep(ctx, userId, "shopping");
     return { recipesAdded, itemsAdded };
   },
 });
@@ -280,6 +284,7 @@ export const toggleShoppingItemByDetails = mutation({
         recipeTitle,
         amount: args.amount,
       });
+      await claimStartGuideStep(ctx, userId, "shopping");
       return { action: "added", id: legacyExisting._id };
     }
 
@@ -299,6 +304,7 @@ export const toggleShoppingItemByDetails = mutation({
       recipeTitle,
       createdAt: Date.now(),
     });
+    await claimStartGuideStep(ctx, userId, "shopping");
     return { action: "added", id: itemId };
   },
 });

@@ -1,11 +1,176 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 
-import { mutation } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { hasProAccess } from "./billing";
 import { bookGrant } from "./grants";
 import { getAuthenticatedUserId } from "./lib/authUser";
 import { getRollout } from "./lib/limits";
-import { REVIEW_PROMPT, XMAS_GIFT, giftAvailable } from "./promosModel";
+import { quotaFor } from "./limitsModel";
+import {
+  REVIEW_PROMPT,
+  START_GUIDE,
+  XMAS_GIFT,
+  evaluateStartGuide,
+  giftAvailable,
+  type StartGuideStep,
+} from "./promosModel";
+
+const startStepArg = v.union(v.literal("shopping"), v.literal("weekly"), v.literal("cook"));
+
+async function countUserRecipes(ctx: QueryCtx | MutationCtx, userId: Id<"users">) {
+  const stats = await ctx.db
+    .query("categoryStats")
+    .withIndex("by_user_category", (q) => q.eq("userId", userId))
+    .collect();
+  const sum = stats.reduce((total, stat) => total + stat.count, 0);
+  if (sum > 0) return sum;
+  const fallback = await ctx.db
+    .query("recipes")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .take(START_GUIDE.maxInitialRecipes + 1);
+  return fallback.length;
+}
+
+/**
+ * Markiert einen Start-Schritt (Einkaufsliste, Wochenplan oder Kochmodus) einmalig als erledigt
+ * und schreibt Free-Konten über bookGrant +1 Bonus-Import gut. Bestehende Konten (> 2 Rezepte,
+ * die die Start-Anleitung nie begonnen haben) bekommen still dismissedId, damit spätere Aufrufe
+ * keine Zusatz-Reads mehr verursachen.
+ */
+export async function claimStartGuideStep(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  step: StartGuideStep,
+): Promise<{ newlyCompleted: boolean; granted: boolean; amount: number; newLimit: number | null }> {
+  const user = await ctx.db.get(userId);
+  if (!user) return { newlyCompleted: false, granted: false, amount: 0, newLimit: null };
+
+  const seen = user.seenPromos ?? [];
+  const config = START_GUIDE.steps[step];
+  if (seen.includes(START_GUIDE.dismissedId) || seen.includes(config.id)) {
+    return { newlyCompleted: false, granted: false, amount: 0, newLimit: null };
+  }
+
+  const startedGuide = Object.values(START_GUIDE.steps).some((entry) => seen.includes(entry.id));
+  const now = Date.now();
+  if (!startedGuide) {
+    const recipeCount = await countUserRecipes(ctx, userId);
+    if (recipeCount === 0) return { newlyCompleted: false, granted: false, amount: 0, newLimit: null };
+    if (recipeCount > START_GUIDE.maxInitialRecipes) {
+      await ctx.db.patch(userId, { seenPromos: [...seen, START_GUIDE.dismissedId], updatedAt: now });
+      return { newlyCompleted: false, granted: false, amount: 0, newLimit: null };
+    }
+  }
+
+  const nextSeen = [...seen, config.id];
+  await ctx.db.patch(userId, { seenPromos: nextSeen, updatedAt: now });
+
+  const isPro = await hasProAccess(ctx, userId);
+  if (isPro) {
+    return { newlyCompleted: true, granted: false, amount: 0, newLimit: null };
+  }
+
+  const rollout = await getRollout(ctx);
+  const feature = rollout ? "shared" : "link_imports";
+  const bonusLimits = await bookGrant(ctx, { ...user, seenPromos: nextSeen }, {
+    feature,
+    amount: config.amount,
+    reason: config.reason,
+    batchId: config.id,
+    notify: "none",
+    now,
+  });
+  if (!bonusLimits) {
+    return { newlyCompleted: true, granted: false, amount: 0, newLimit: null };
+  }
+  const quota = quotaFor({ ...user, bonusLimits }, rollout, "link_imports");
+  return { newlyCompleted: true, granted: true, amount: config.amount, newLimit: quota.limit };
+}
+
+/**
+ * Liefert Sichtbarkeit und Fortschritt der „Dein Kochbuch-Start“-Card auf der Rezeptseite.
+ * Sobald das Konto die Karte geschlossen hat, beendet ein einziger User-Read die Query.
+ */
+export const getStartGuide = query({
+  args: {},
+  returns: v.object({
+    visible: v.boolean(),
+    isPro: v.boolean(),
+    importLimit: v.union(v.null(), v.number()),
+    steps: v.object({
+      shopping: v.boolean(),
+      weekly: v.boolean(),
+      cook: v.boolean(),
+    }),
+  }),
+  handler: async (ctx) => {
+    const authUserId = await getAuthUserId(ctx);
+    const empty = { visible: false, isPro: false, importLimit: null, steps: { shopping: false, weekly: false, cook: false } };
+    if (!authUserId) return empty;
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_authUserId", (q) => q.eq("authUserId", authUserId.toString()))
+      .first();
+    if (!user) return empty;
+
+    const seen = user.seenPromos ?? [];
+    if (seen.includes(START_GUIDE.dismissedId)) return empty;
+
+    const [recipeCount, firstShopping, firstWeekly, isPro, rollout] = await Promise.all([
+      countUserRecipes(ctx, user._id),
+      ctx.db.query("shoppingItems").withIndex("by_user", (q) => q.eq("userId", user._id)).first(),
+      ctx.db.query("weeklyMeals").withIndex("by_user_date", (q) => q.eq("userId", user._id)).first(),
+      hasProAccess(ctx, user._id),
+      getRollout(ctx),
+    ]);
+
+    const state = evaluateStartGuide({
+      seenPromos: seen,
+      recipeCount,
+      hasShoppingItem: firstShopping !== null,
+      hasWeeklyMeal: firstWeekly !== null,
+    });
+    const importLimit = isPro ? null : quotaFor(user, rollout, "link_imports").limit;
+    return { ...state, isPro, importLimit };
+  },
+});
+
+/** Schließt einen Start-Schritt ab (z. B. beim Öffnen des Kochmodus) und bucht ggf. +1 Bonus-Import. */
+export const completeStartGuideStep = mutation({
+  args: { step: startStepArg },
+  returns: v.object({
+    newlyCompleted: v.boolean(),
+    granted: v.boolean(),
+    amount: v.number(),
+    newLimit: v.union(v.null(), v.number()),
+  }),
+  handler: async (ctx, args) => {
+    const userId = await getAuthenticatedUserId(ctx);
+    return await claimStartGuideStep(ctx, userId, args.step);
+  },
+});
+
+/** Blendet die Start-Card dauerhaft für dieses Konto aus (× oder „Fertig“). */
+export const dismissStartGuide = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const userId = await getAuthenticatedUserId(ctx);
+    const user = await ctx.db.get(userId);
+    if (!user) return null;
+    const seen = user.seenPromos ?? [];
+    if (!seen.includes(START_GUIDE.dismissedId)) {
+      await ctx.db.patch(userId, {
+        seenPromos: [...seen, START_GUIDE.dismissedId],
+        updatedAt: Date.now(),
+      });
+    }
+    return null;
+  },
+});
 
 /**
  * Wird erst an einem guten Moment aufgerufen (Kochmodus beendet, Rezept erneut geöffnet).

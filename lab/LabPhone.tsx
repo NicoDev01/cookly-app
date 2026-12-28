@@ -18,7 +18,7 @@ export default function LabPhone({ def, entry, recipe }: Preview) {
   const hasTabs = tabs.includes(tab);
   // Teilen und Extension zeichnen bereits ein eigenes System-UI.
   const system = def.id !== 'social' && def.id !== 'overlay';
-  const photo = def.id === 'recipe' || def.id === 'import';
+  const photo = def.id === 'recipe' || def.id === 'import' || def.id === 'activation';
   return (
     <div className={`lab-phone relative h-[100dvh] w-full overflow-hidden font-display antialiased ${def.background}`}>
       {system && <>

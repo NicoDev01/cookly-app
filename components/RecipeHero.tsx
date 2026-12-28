@@ -27,12 +27,15 @@ interface RecipeHeroProps {
   onSidebarToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  weeklyButtonRef?: React.Ref<HTMLButtonElement>;
+  onPlanModalChange?: (open: boolean) => void;
 }
 
 // Reusable IconButton component with memo to prevent unnecessary re-renders
 interface IconButtonProps {
   icon: string;
   onClick?: (e: React.MouseEvent) => void | Promise<void>;
+  buttonRef?: React.Ref<HTMLButtonElement>;
   className?: string;
   isFilled?: boolean;
   animateBounce?: boolean;
@@ -46,6 +49,7 @@ const IconButton = memo(
   ({
     icon,
     onClick,
+    buttonRef,
     className = "",
     isFilled = false,
     animateBounce = false,
@@ -65,6 +69,7 @@ const IconButton = memo(
 
     return (
       <button
+        ref={buttonRef}
         onClick={onClick}
         className={`${baseStyles} ${variants[variant]} ${className}`}
         title={title}
@@ -103,6 +108,8 @@ const RecipeHero: React.FC<RecipeHeroProps> = ({
   onSidebarToggle,
   onEdit,
   onDelete,
+  weeklyButtonRef,
+  onPlanModalChange,
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
@@ -150,7 +157,13 @@ const RecipeHero: React.FC<RecipeHeroProps> = ({
   // Memoize plan modal handler
   const handleOpenPlanModal = useCallback(() => {
     setIsPlanModalOpen(true);
-  }, []);
+    onPlanModalChange?.(true);
+  }, [onPlanModalChange]);
+
+  const handleClosePlanModal = useCallback(() => {
+    setIsPlanModalOpen(false);
+    onPlanModalChange?.(false);
+  }, [onPlanModalChange]);
 
   // Memoize menu toggle handler
   const handleToggleMenu = useCallback(() => {
@@ -228,6 +241,7 @@ const RecipeHero: React.FC<RecipeHeroProps> = ({
               {/* Add to Plan Button */}
               <IconButton
                 icon="bookmark_add"
+                buttonRef={weeklyButtonRef}
                 onClick={handleOpenPlanModal}
                 ariaLabel="Zum Wochenplan hinzufügen"
                 title="Zum Wochenplan hinzufügen"
@@ -309,7 +323,7 @@ const RecipeHero: React.FC<RecipeHeroProps> = ({
         <Suspense fallback={<ModalLoader label="Wochenplan lädt..." />}>
           <MealPlanModal
             isOpen={isPlanModalOpen}
-            onClose={() => setIsPlanModalOpen(false)}
+            onClose={handleClosePlanModal}
             mode="selectDay"
             recipeId={recipe._id}
             recipeTitle={recipe.title}

@@ -3,6 +3,7 @@ import type { MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { Id } from "./_generated/dataModel";
 import { storeAnalyticsEvent } from "./analytics";
+import { claimStartGuideStep } from "./promos";
 import { getRecipeThumbnailUrl } from "./recipeThumbnails";
 import { getAuthenticatedUserId } from "./lib/authUser";
 
@@ -92,6 +93,7 @@ export const addMeal = mutation({
       properties: { recipeId: String(args.recipeId), scope },
       occurredAt: now,
     });
+    await claimStartGuideStep(ctx, userId, "weekly");
     return mealId;
   },
 });
@@ -151,6 +153,7 @@ export const addMeals = mutation({
       });
     }
 
+    if (mealIds.length > 0) await claimStartGuideStep(ctx, userId, "weekly");
     return mealIds;
   },
 });

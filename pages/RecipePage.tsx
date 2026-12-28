@@ -3,11 +3,13 @@ import { usePreventPullDown } from '../hooks/usePreventPullDown';
 import { createPortal } from 'react-dom';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useBackNavigation } from '../hooks/useBackNavigation';
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useCachedQuery } from '../contexts/QueryCacheContext';
 import { usePersistedQuery } from '../hooks/usePersistedQuery';
+import { useHaptic } from '../hooks/useHaptic';
 import { api } from "../convex/_generated/api";
 import { Id } from "../convex/_generated/dataModel";
+import type { StartGuideStep } from "../convex/promosModel";
 import useEmblaCarousel from 'embla-carousel-react';
 import RecipeHero from '../components/RecipeHero';
 import RecipeMeta from '../components/RecipeMeta';
@@ -15,6 +17,9 @@ import Ingredients from '../components/Ingredients';
 import Instructions from '../components/Instructions';
 import CookMode from '../components/CookMode';
 import CookTimerPills from '../components/CookTimerPills';
+import StartGuideCard, { type StartGuideSteps } from '../components/startGuide/StartGuideCard';
+import SpotlightGuide from '../components/startGuide/SpotlightGuide';
+import StartRewardToast from '../components/startGuide/StartRewardToast';
 import { timerLeft, useCookTimers } from '../hooks/useCookTimers';
 import { setSawRecipe, useReviewPrompt } from '../hooks/useReviewPrompt';
 import { scaleAmount } from '../utils/scaleAmount';
@@ -52,6 +57,12 @@ type RecipeNavState = {
   scrollTop?: number;
 };
 
+const STEP_TOAST_LABELS: Record<StartGuideStep, string> = {
+  shopping: 'Einkaufsliste genutzt',
+  weekly: 'Im Wochenplan eingetragen',
+  cook: 'Kochmodus gestartet',
+};
+
 const RecipeSlideContent = React.memo(({ 
   recipeId, 
   heroPreview,
@@ -59,6 +70,11 @@ const RecipeSlideContent = React.memo(({
   onDelete, 
   onSidebarToggle,
   onStartCooking,
+  onOverlayChange,
+  onIngredientAdded,
+  weeklyButtonRef,
+  cookButtonRef,
+  firstIngredientRef,
 }: { 
   recipeId: Id<"recipes">;
   heroPreview?: RecipeNavState["heroPreview"];
@@ -66,6 +82,11 @@ const RecipeSlideContent = React.memo(({
   onEdit: (recipe: Recipe) => void;
   onDelete: (id: Id<"recipes">) => void;
   onSidebarToggle: () => void;
+  onOverlayChange?: (open: boolean) => void;
+  onIngredientAdded?: () => void;
+  weeklyButtonRef?: React.Ref<HTMLButtonElement>;
+  cookButtonRef?: React.Ref<HTMLButtonElement>;
+  firstIngredientRef?: React.Ref<HTMLDivElement>;
 }) => {
   const [highlightedIngredientIndex, setHighlightedIngredientIndex] = useState<number | null>(null);
   const { data: recipe } = useCachedQuery<Recipe | null>(
@@ -96,8 +117,12 @@ const RecipeSlideContent = React.memo(({
     setJustCooked(false);
     if (step !== undefined) setCookStep(step);
     setIsCooking(true);
-  }, [onStartCooking]);
-  const closeCooking = useCallback(() => setIsCooking(false), []);
+    onOverlayChange?.(true);
+  }, [onStartCooking, onOverlayChange]);
+  const closeCooking = useCallback(() => {
+    setIsCooking(false);
+    onOverlayChange?.(false);
+  }, [onOverlayChange]);
 
   if (!recipe) {
     const hasHeroPreview = !!heroPreview?.image;
@@ -138,6 +163,8 @@ const RecipeSlideContent = React.memo(({
         onSidebarToggle={onSidebarToggle}
         onEdit={() => onEdit(recipe)}
         onDelete={() => onDelete(recipe._id)}
+        weeklyButtonRef={weeklyButtonRef}
+        onPlanModalChange={onOverlayChange}
       />
       <div className="relative z-20 -mt-3 mx-2 mb-2 flex-1 p-6 rounded-3xl bg-white shadow-neo-light-convex border border-gray-100 md:mx-auto md:max-w-2xl lg:max-w-3xl">
         <RecipeMeta
@@ -145,6 +172,7 @@ const RecipeSlideContent = React.memo(({
           selectedPortions={portions}
           onPortionsChange={setSelectedPortions}
           onStartCooking={() => openCooking()}
+          cookButtonRef={cookButtonRef}
         />
         {/* Umgerechnete Mengen; so landet auch im Einkaufszettel die gewählte Menge. */}
         <Ingredients
@@ -152,6 +180,8 @@ const RecipeSlideContent = React.memo(({
           highlightedIndex={highlightedIngredientIndex}
           recipeId={recipe._id}
           recipeTitle={recipe.title}
+          firstIngredientRef={firstIngredientRef}
+          onIngredientAdded={onIngredientAdded}
         />
         <Instructions
           instructions={recipe.instructions}
@@ -170,6 +200,7 @@ const RecipeSlideContent = React.memo(({
           onClose={closeCooking}
           onFinish={() => {
             setIsCooking(false);
+            onOverlayChange?.(false);
             setCookStep(0);
             timers.clearDone();
             // Läuft noch ein Timer, wird noch gekocht: dann nicht fragen.
@@ -209,6 +240,11 @@ const RecipeSlide = ({
   onDelete, 
   onSidebarToggle,
   onStartCooking,
+  onOverlayChange,
+  onIngredientAdded,
+  weeklyButtonRef,
+  cookButtonRef,
+  firstIngredientRef,
 }: { 
   id: Id<"recipes">;
   isVisible: boolean;
@@ -217,6 +253,11 @@ const RecipeSlide = ({
   onEdit: (recipe: Recipe) => void;
   onDelete: (id: Id<"recipes">) => void;
   onSidebarToggle: () => void;
+  onOverlayChange?: (open: boolean) => void;
+  onIngredientAdded?: () => void;
+  weeklyButtonRef?: React.Ref<HTMLButtonElement>;
+  cookButtonRef?: React.Ref<HTMLButtonElement>;
+  firstIngredientRef?: React.Ref<HTMLDivElement>;
 }) => {
   if (!isVisible) {
     return <div className="h-full w-full" />; 
@@ -229,6 +270,11 @@ const RecipeSlide = ({
       onDelete={onDelete} 
       onSidebarToggle={onSidebarToggle} 
       onStartCooking={onStartCooking}
+      onOverlayChange={onOverlayChange}
+      onIngredientAdded={onIngredientAdded}
+      weeklyButtonRef={weeklyButtonRef}
+      cookButtonRef={cookButtonRef}
+      firstIngredientRef={firstIngredientRef}
     />
   );
 };
@@ -444,6 +490,123 @@ const RecipePage: React.FC = () => {
   }, [emblaApi, recipeIds]);
 
   const deleteRecipe = useMutation(api.recipes.deleteRecipe);
+  const haptic = useHaptic();
+
+  // Kochbuch-Start (COOK-38 + G2): einmalige Bottom-Card + Spotlight-Tutorial für neue Konten.
+  const startGuide = useQuery(api.promos.getStartGuide);
+  const completeStartStep = useMutation(api.promos.completeStartGuideStep);
+  const dismissStartGuideMutation = useMutation(api.promos.dismissStartGuide);
+  const [guideReady, setGuideReady] = useState(false);
+  const [guideDismissedLocally, setGuideDismissedLocally] = useState(false);
+  const [guideExpanded, setGuideExpanded] = useState(true);
+  const [activeSpotlight, setActiveSpotlight] = useState<StartGuideStep | null>(null);
+  const [slideOverlayOpen, setSlideOverlayOpen] = useState(false);
+  const [potBounceKey, setPotBounceKey] = useState(0);
+  const [rewardToast, setRewardToast] = useState<{ title: string; subtitle: string } | null>(null);
+  const rewardTimerRef = useRef<number | null>(null);
+  const prevGuideStepsRef = useRef<StartGuideSteps | null>(null);
+  const guideViewedRef = useRef(false);
+  const weeklyBtnRef = useRef<HTMLButtonElement>(null);
+  const cookBtnRef = useRef<HTMLButtonElement>(null);
+  const firstIngredientRef = useRef<HTMLDivElement>(null);
+
+  const showGuide = !!startGuide?.visible && !guideDismissedLocally;
+
+  // Smooth Einblenden kurz nach dem Laden der Rezeptseite.
+  useEffect(() => {
+    if (!showGuide) {
+      setGuideReady(false);
+      return;
+    }
+    const t = window.setTimeout(() => setGuideReady(true), 420);
+    return () => window.clearTimeout(t);
+  }, [showGuide]);
+
+  useEffect(() => {
+    if (!showGuide || !guideReady || guideViewedRef.current) return;
+    guideViewedRef.current = true;
+    capture('start_guide_viewed', { placement: 'recipe_page', variant: 'bottom_card' });
+  }, [showGuide, guideReady]);
+
+  // Beim Wischen zu einem anderen Rezept keinen veralteten Spotlight stehen lassen.
+  useEffect(() => {
+    setActiveSpotlight(null);
+  }, [currentIndex]);
+
+  useEffect(() => () => {
+    if (rewardTimerRef.current) window.clearTimeout(rewardTimerRef.current);
+  }, []);
+
+  // Reaktives Feedback, sobald der Server einen Start-Schritt (Einkaufsliste, Wochenplan, Kochmodus) abhakt.
+  useEffect(() => {
+    if (!startGuide) return;
+    const prev = prevGuideStepsRef.current;
+    prevGuideStepsRef.current = startGuide.steps;
+    if (!prev || !startGuide.visible) return;
+
+    const completedNow = (['shopping', 'weekly', 'cook'] as const).find((step) => !prev[step] && startGuide.steps[step]);
+    if (!completedNow) return;
+
+    setActiveSpotlight((curr) => (curr === completedNow ? null : curr));
+    setPotBounceKey((k) => k + 1);
+    void haptic.success();
+    capture('start_guide_step_completed', {
+      step: completedNow,
+      result: startGuide.isPro ? 'tip' : 'bonus_import',
+      limit: startGuide.importLimit ?? undefined,
+    });
+    const label = STEP_TOAST_LABELS[completedNow];
+    setRewardToast(
+      startGuide.isPro
+        ? { title: 'Tipp erledigt!', subtitle: label }
+        : {
+            title: '+1 Bonus-Import erhalten!',
+            subtitle: startGuide.importLimit !== null ? `${label} · jetzt ${startGuide.importLimit} Importe` : label,
+          },
+    );
+    if (rewardTimerRef.current) window.clearTimeout(rewardTimerRef.current);
+    rewardTimerRef.current = window.setTimeout(() => setRewardToast(null), 2800);
+  }, [startGuide, haptic]);
+
+  const handleStartCooking = useCallback(() => {
+    cancelReviewPrompt();
+    setActiveSpotlight((curr) => (curr === 'cook' ? null : curr));
+    if (startGuide?.visible && !startGuide.steps.cook && !guideDismissedLocally) {
+      void completeStartStep({ step: 'cook' }).catch(() => undefined);
+    }
+  }, [cancelReviewPrompt, startGuide, guideDismissedLocally, completeStartStep]);
+
+  const handleOverlayChange = useCallback((open: boolean) => {
+    setSlideOverlayOpen(open);
+    if (open) setActiveSpotlight(null);
+  }, []);
+
+  const handleIngredientAdded = useCallback(() => {
+    setActiveSpotlight((curr) => (curr === 'shopping' ? null : curr));
+  }, []);
+
+  const handleOpenSpotlight = useCallback((step: StartGuideStep) => {
+    setGuideExpanded(false);
+    setActiveSpotlight(step);
+    capture('start_guide_step_opened', { step, variant: 'bottom_card' });
+  }, []);
+
+  const handleDismissGuide = useCallback(() => {
+    setGuideDismissedLocally(true);
+    setActiveSpotlight(null);
+    const doneCount = startGuide
+      ? (startGuide.steps.shopping ? 1 : 0) + (startGuide.steps.weekly ? 1 : 0) + (startGuide.steps.cook ? 1 : 0)
+      : 0;
+    capture('start_guide_dismissed', { resultCount: doneCount, variant: 'bottom_card' });
+    void dismissStartGuideMutation().catch(() => undefined);
+  }, [startGuide, dismissStartGuideMutation]);
+
+  const spotlightTargetRef =
+    activeSpotlight === 'weekly'
+      ? weeklyBtnRef
+      : activeSpotlight === 'cook'
+        ? cookBtnRef
+        : firstIngredientRef;
 
   const handleDelete = useCallback(async (recipeId: Id<"recipes">) => {
     await deleteRecipe({ id: recipeId });
@@ -530,12 +693,45 @@ const RecipePage: React.FC = () => {
                 onEdit={handleEdit}
                 onDelete={handleDelete}
                 onSidebarToggle={handleSidebarToggle}
-                onStartCooking={cancelReviewPrompt}
+                onStartCooking={handleStartCooking}
+                onOverlayChange={index === currentIndex ? handleOverlayChange : undefined}
+                onIngredientAdded={index === currentIndex ? handleIngredientAdded : undefined}
+                weeklyButtonRef={index === currentIndex ? weeklyBtnRef : undefined}
+                cookButtonRef={index === currentIndex ? cookBtnRef : undefined}
+                firstIngredientRef={index === currentIndex ? firstIngredientRef : undefined}
               />
             ))}
           </div>
         </div>
       </div>
+
+      {showGuide && guideReady && !activeSpotlight && !slideOverlayOpen && !isAddModalOpen && !flashMessage && startGuide && (
+        <StartGuideCard
+          steps={startGuide.steps}
+          isPro={startGuide.isPro}
+          importLimit={startGuide.importLimit}
+          expanded={guideExpanded}
+          potBounceKey={potBounceKey}
+          onExpand={() => setGuideExpanded(true)}
+          onMinimize={() => setGuideExpanded(false)}
+          onStartGuide={handleOpenSpotlight}
+          onDismiss={handleDismissGuide}
+        />
+      )}
+
+      {activeSpotlight && startGuide && (
+        <SpotlightGuide
+          step={activeSpotlight}
+          targetRef={spotlightTargetRef}
+          isPro={startGuide.isPro}
+          onDismiss={() => {
+            setActiveSpotlight(null);
+            setGuideExpanded(true);
+          }}
+        />
+      )}
+
+      {rewardToast && <StartRewardToast title={rewardToast.title} subtitle={rewardToast.subtitle} />}
 
       {isAddModalOpen && (
         <Suspense fallback={<ModalLoader label="Rezeptformular lädt..." />}>

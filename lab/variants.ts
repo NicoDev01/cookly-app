@@ -18,6 +18,7 @@ import SocialV0 from './social/v0/SocialV0';
 import { OverlayCard, OverlaySystem } from './overlay/OverlayDemo';
 import CategoriesV0 from './categories/v0/CategoriesV0';
 import EmptyV0 from './empty/EmptyV0';
+import ActivationRecipePreview from './activation/ActivationRecipePreview';
 import LoginV0 from './login/v0/LoginV0';
 import OnboardingPreview from './onboarding/OnboardingPreview';
 import { UpdateBanner, UpdateReady, UpdateSheet } from './update/UpdatePreview';
@@ -212,6 +213,22 @@ export const LAB_SCREENS: LabScreenDef[] = [
     ],
     variants: [
       { id: 'v0', title: 'Original', note: 'Echte Komponente aus der App (components/EmptyState), Teilen-Film seit 28.12.2026. Nicht verändern.', Component: EmptyV0 },
+    ],
+  },
+  {
+    id: 'activation',
+    title: 'Kochbuch-Start (COOK-38)',
+    background: 'bg-white',
+    states: [
+      { label: 'Erster Besuch (Free)', search: '' },
+      { label: 'Spotlight: Zutaten', search: '?step=shopping' },
+      { label: 'Spotlight: Wochenplan', search: '?step=weekly' },
+      { label: 'Spotlight: Kochmodus', search: '?step=cook' },
+      { label: 'Alles erledigt (4/4)', search: '?step=done' },
+      { label: 'Pro-Konto', search: '?plan=pro' },
+    ],
+    variants: [
+      { id: 'v0', title: 'Overlay Bottom-Card + Spotlight', note: 'Echte Produktiv-Komponenten (components/startGuide): schwebende Bottom-Card, minimierbar (⌄) oder dauerhaft schließbar (×), kompaktes Spotlight-Tutorial mit +1 Import je Schritt.', Component: ActivationRecipePreview },
     ],
   },
   {

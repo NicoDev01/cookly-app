@@ -8,12 +8,13 @@ interface RecipeMetaProps {
   selectedPortions: number;
   onPortionsChange: (portions: number) => void;
   onStartCooking?: () => void;
+  cookButtonRef?: React.Ref<HTMLButtonElement>;
 }
 
 export const MIN_PORTIONS = 1;
 export const MAX_PORTIONS = 50;
 
-const RecipeMeta: React.FC<RecipeMetaProps> = ({ recipe, selectedPortions, onPortionsChange, onStartCooking }) => {
+const RecipeMeta: React.FC<RecipeMetaProps> = ({ recipe, selectedPortions, onPortionsChange, onStartCooking, cookButtonRef }) => {
   // Defensive: ensure all values are renderable (not objects)
   const title = typeof recipe.title === 'string' ? recipe.title : String(recipe.title ?? '');
   const portions = typeof recipe.portions === 'number' ? recipe.portions : Number(recipe.portions) || 0;
@@ -56,6 +57,7 @@ const RecipeMeta: React.FC<RecipeMetaProps> = ({ recipe, selectedPortions, onPor
         ) : null}
         {/* Öffnet den Kochmodus (CookMode). */}
         <button
+          ref={cookButtonRef}
           type="button"
           onClick={onStartCooking}
           className="flex items-center gap-1 whitespace-nowrap rounded-full border border-solid border-gray-300 px-2.5 py-1 transition active:scale-95 hover:text-[#111718] dark:border-white/25 dark:hover:text-white"

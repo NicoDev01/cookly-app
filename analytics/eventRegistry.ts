@@ -6,6 +6,7 @@ export const EVENT_NAMES = [
   "password_reset_started", "password_reset_completed", "logout", "session_ended",
   "onboarding_started", "onboarding_step_viewed", "onboarding_goal_selected",
   "onboarding_completed", "onboarding_abandoned", "first_action_prompted", "first_action_started",
+  "start_guide_viewed", "start_guide_step_opened", "start_guide_step_completed", "start_guide_dismissed",
   "screen_viewed", "screen_left", "navigation_used", "tab_selected",
   "modal_opened", "modal_closed", "empty_state_viewed", "cta_clicked",
   "search_used", "filter_applied", "sort_changed", "back_navigation", "external_link_opened",
