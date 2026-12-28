@@ -3,6 +3,9 @@
 
 ## [Unreleased]
 
+### Weihnachtsgeschenk
+- Popup, Bilder und Lab-Entwürfe sind nach Ablauf der Aktion entfernt. Gebuchte Importe bleiben.
+
 
 ## [1.6.1] - 23.12.2026 (Build 61, TestFlight)
 

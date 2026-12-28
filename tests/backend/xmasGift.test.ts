@@ -55,6 +55,8 @@ describe('Weihnachtsgeschenk', () => {
   });
 
   test('Bis 27.12. 23:59 Berliner Zeit möglich, danach nicht mehr', async () => {
+    // Konten vor der Aktion anlegen: sonst hängt der Test vom heutigen Datum ab.
+    vi.setSystemTime(BEFORE_END);
     const t = createBackend();
     const early = await createUser(t, 'early');
     const late = await createUser(t, 'late');

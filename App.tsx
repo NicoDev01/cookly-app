@@ -37,7 +37,6 @@ import { PageLoader } from './components/PageLoader';
 import { AnalyticsLifecycle } from './components/AnalyticsLifecycle';
 import { PushLifecycle } from './components/PushLifecycle';
 import { InAppCampaign } from './components/InAppCampaign';
-import XmasGift from './components/xmas/XmasGift';
 import { AdSlot } from './components/AdSlot';
 import { RequiredUpdateGate } from './components/RequiredUpdateGate';
 import { clearAnswers, loggedOutHome, markAccountOnDevice } from './components/onboarding/onboardingData';
@@ -225,13 +224,7 @@ const ProtectedLayout: React.FC = () => {
     return <Navigate to="/onboarding" replace />;
   }
 
-  return (
-    <>
-      <Outlet />
-      {/* Nur mit Server-Antwort: Die Gutschrift braucht Netz, der gemerkte Nutzer vom Gerät reicht nicht. */}
-      {currentUser && <XmasGift user={currentUser} />}
-    </>
-  );
+  return <Outlet />;
 };
 
 const AppContent: React.FC = () => {
