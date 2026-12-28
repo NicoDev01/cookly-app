@@ -3,6 +3,9 @@
 
 ## [Unreleased]
 
+
+## [1.6.1] - 28.12.2026 (Build 62, TestFlight)
+
 ### Leeres Kochbuch
 - Statt „So funktionierts“ läuft direkt der Teilen-Film, umschaltbar zwischen Instagram, TikTok, Facebook und Web. Die Quelle aus dem Onboarding ist vorausgewählt.
 - „Jetzt ausprobieren“ öffnet ein Beispielrezept auf der gewählten Plattform, daneben stehen Foto scannen und Selbst schreiben.
