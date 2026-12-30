@@ -4,6 +4,13 @@
 ## [Unreleased]
 
 
+## [1.6.1] - 30.12.2026 (Build 63, TestFlight)
+
+### Einstieg nach dem ersten Rezept
+- Cookly zeigt direkt am Rezept, wie du Zutaten auf die Einkaufsliste setzt, Gerichte einplanst und den Kochmodus startest.
+- Für jeden abgeschlossenen Schritt gibt es bei teilnehmenden Gratis-Konten einen zusätzlichen Rezeptimport.
+
+
 ## [1.6.1] - 28.12.2026 (Build 62, TestFlight)
 
 ### Leeres Kochbuch
