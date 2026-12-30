@@ -2,6 +2,7 @@ import { makeFunctionReference } from 'convex/server';
 import Stripe from 'stripe';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { api, internal } from '../../convex/_generated/api';
+import { enqueueIntegration } from '../../convex/integrations';
 import { buildWebsitePrompt } from '../../convex/website';
 import { createBackend, createUser, isolateFromOutside, storeAsset } from './helpers';
 
@@ -106,6 +107,39 @@ describe('Hängende Integrations-Jobs', () => {
     // POSTHOG_PROJECT_KEY fehlt im Test: Der Versuch scheitert und der Job wartet regulär auf den nächsten.
     expect(stuckAfter).toMatchObject({ status: 'pending', attempts: 2 });
     expect(activeAfter).toMatchObject({ status: 'running', attempts: 1 });
+  });
+});
+
+describe('Inhalt erledigter Integrations-Jobs', () => {
+  const payload = { event: 'import_succeeded', distinct_id: 'u1' };
+  const enqueue = (t: ReturnType<typeof createBackend>) => t.run((ctx) => enqueueIntegration(ctx, 'posthog', 'event', 'op-1:import_succeeded', payload));
+  const read = (t: ReturnType<typeof createBackend>) => t.run((ctx) => ctx.db.query('integrationJobs').collect());
+
+  test('wird nach Erfolg geleert, der Schutz vor Doppelungen bleibt', async () => {
+    const t = createBackend();
+    const id = await enqueue(t);
+    await t.mutation(internal.integrations.claim, { id });
+    await t.mutation(internal.integrations.finish, { id });
+    expect(await enqueue(t)).toBe(id);
+    expect(await read(t)).toMatchObject([{ status: 'succeeded', dedupeKey: 'op-1:import_succeeded', payload: {} }]);
+    expect((await read(t))[0].payload).toEqual({});
+  });
+
+  test('bleibt nach einem Fehler für die Wiederholung erhalten', async () => {
+    const t = createBackend();
+    const id = await enqueue(t);
+    await t.mutation(internal.integrations.claim, { id });
+    await t.mutation(internal.integrations.finish, { id, error: '503' });
+    expect(await read(t)).toMatchObject([{ status: 'pending', lastError: '503', payload }]);
+  });
+
+  test('eine verspätete Fehlermeldung öffnet einen erledigten Job nicht wieder', async () => {
+    const t = createBackend();
+    const id = await enqueue(t);
+    await t.mutation(internal.integrations.claim, { id });
+    await t.mutation(internal.integrations.finish, { id });
+    await t.mutation(internal.integrations.finish, { id, error: 'Antwort verloren' });
+    expect(await read(t)).toMatchObject([{ status: 'succeeded' }]);
   });
 });
 

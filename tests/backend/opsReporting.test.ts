@@ -57,6 +57,28 @@ describe('Admin-Dashboard', () => {
     const { dataQuality } = await t.query(internal.admin.snapshot);
     expect(dataQuality).toHaveProperty('events90d', 1);
   });
+
+  test('neue Fehlschläge und Erfolge bleiben auch nach mehr als 1.000 Jobs sichtbar', async () => {
+    const t = createBackend();
+    const now = MONDAY.getTime();
+    const job = (provider: 'posthog' | 'resend', status: 'pending' | 'succeeded' | 'failed', at: number, key: string) => ({
+      provider, kind: 'event', dedupeKey: key, payload: {}, status, attempts: 1, nextAttemptAt: at, createdAt: at, updatedAt: at,
+    });
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 1_000; i++) await ctx.db.insert('integrationJobs', job('posthog', 'succeeded', now - 30 * DAY + i, `alt-${i}`));
+      await ctx.db.insert('integrationJobs', job('resend', 'succeeded', now - 3000, 'mail-ok'));
+      await ctx.db.insert('integrationJobs', job('posthog', 'failed', now - 2000, 'fehler-1'));
+      await ctx.db.insert('integrationJobs', job('resend', 'failed', now - 1000, 'fehler-2'));
+      await ctx.db.insert('integrationJobs', job('posthog', 'pending', now, 'offen'));
+    });
+
+    const snapshot = await t.query(internal.admin.snapshot);
+    expect(snapshot.executive.failedIntegrationJobs).toBe(2);
+    expect(snapshot.reliability.failedJobs.map((row) => row.dedupeKey)).toEqual(['fehler-2', 'fehler-1']);
+    expect(snapshot.dataQuality.integrations.resend).toEqual({ failed: 1, pending: 0, lastSuccessAt: now - 3000 });
+    expect(snapshot.dataQuality.integrations.posthog).toEqual({ failed: 1, pending: 1, lastSuccessAt: now - 30 * DAY + 999 });
+    expect(snapshot.dataQuality.integrations.fcm).toEqual({ failed: 0, pending: 0, lastSuccessAt: 0 });
+  });
 });
 
 describe('Morgen-Digest', () => {

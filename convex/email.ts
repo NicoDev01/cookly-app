@@ -15,7 +15,8 @@ import { quotaFor, type GrantFeature } from "./limitsModel";
  * auch eine Wiederholung nach verlorener Antwort keine zweite Mail erzeugt.
  * Der Job speichert nur die userId; Adresse und Name werden erst beim Versand gelesen,
  * so landet keine Mailadresse dauerhaft in integrationJobs und gelöschte Konten bekommen nichts.
- * Ausnahme Feedback: Nachricht und Adresse stehen bis zum Versand im Job, danach leert ihn integrations.finish.
+ * Ausnahme Feedback: Nachricht und Adresse stehen bis zum Versand im Job.
+ * Nach erfolgreichem Versand leert integrations.finish den Payload jedes Jobs.
  */
 type EmailPayload =
   | { userId: Id<"users">; template: "welcome" }

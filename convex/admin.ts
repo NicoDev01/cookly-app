@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { ALLOWED_EVENT_PROPERTIES, EVENT_NAMES } from "../analytics/eventRegistry";
 import { isInternalUser, parseInternalEmails } from "./lib/internalUsers";
@@ -19,7 +19,10 @@ export const snapshot = internalQuery({
     const weekAgo = now - 7 * 86_400_000;
     const monthAgo = now - 30 * 86_400_000;
     const ninetyDaysAgo = now - 90 * 86_400_000;
-    const [allUsers, allEvents, allRevenue, costs, spend, campaigns, experiments, jobs, providerUsage] = await Promise.all([
+    // Je Status die neuesten Jobs: Eine gemeinsame Grenze über alle Status würde neue Fehlschläge abschneiden.
+    const newestJobs = (status: Doc<"integrationJobs">["status"]) =>
+      ctx.db.query("integrationJobs").withIndex("by_status_nextAttemptAt", (q) => q.eq("status", status)).order("desc").take(1_000);
+    const [allUsers, allEvents, allRevenue, costs, spend, campaigns, experiments, failedJobs, pendingJobs, succeededJobs, providerUsage] = await Promise.all([
       ctx.db.query("users").take(10_000),
       ctx.db.query("analyticsEvents").withIndex("by_receivedAt", (q) => q.gte("receivedAt", ninetyDaysAgo)).take(10_000),
       ctx.db.query("revenueEvents").withIndex("by_occurredAt", (q) => q.gte("occurredAt", monthAgo)).take(10_000),
@@ -27,7 +30,9 @@ export const snapshot = internalQuery({
       ctx.db.query("marketingSpend").take(10_000),
       ctx.db.query("campaigns").take(500),
       ctx.db.query("experiments").take(500),
-      ctx.db.query("integrationJobs").take(1_000),
+      newestJobs("failed"),
+      newestJobs("pending"),
+      newestJobs("succeeded"),
       ctx.db.query("providerDailyUsage").take(1_000),
     ]);
 
@@ -60,7 +65,6 @@ export const snapshot = internalQuery({
     const marketingCosts = spend
       .filter((item) => item.day >= new Date(monthAgo).toISOString().slice(0, 10))
       .reduce((sum, item) => sum + item.amount, 0);
-    const criticalJobs = jobs.filter((job) => job.status === "failed").length;
     const payingUsers = new Set(revenue.map((item) => item.userId).filter(Boolean)).size;
     const proUsers = users.filter((user) =>
       user.subscription === "pro_monthly" || user.subscription === "pro_yearly"
@@ -118,11 +122,11 @@ export const snapshot = internalQuery({
     ).length;
     const integrations = Object.fromEntries(
       ["posthog", "resend", "fcm", "sentry", "stripe", "revenuecat"].map((provider) => {
-        const relevant = jobs.filter((job) => job.provider === provider);
+        const ofProvider = (job: Doc<"integrationJobs">) => job.provider === provider;
         return [provider, {
-          failed: relevant.filter((job) => job.status === "failed").length,
-          pending: relevant.filter((job) => job.status === "pending").length,
-          lastSuccessAt: Math.max(0, ...relevant.filter((job) => job.status === "succeeded").map((job) => job.updatedAt)),
+          failed: failedJobs.filter(ofProvider).length,
+          pending: pendingJobs.filter(ofProvider).length,
+          lastSuccessAt: Math.max(0, ...succeededJobs.filter(ofProvider).map((job) => job.updatedAt)),
         }];
       }),
     );
@@ -173,7 +177,7 @@ export const snapshot = internalQuery({
         netRevenue30d: net,
         contributionMargin30d: net - operatingCosts - marketingCosts,
         costPerSuccessfulImport: importSuccesses ? operatingCosts / importSuccesses : 0,
-        failedIntegrationJobs: criticalJobs,
+        failedIntegrationJobs: failedJobs.length,
       },
       funnels: {
         signup: eventCounts(events, ["signup_started", "signup_submitted", "signup_completed"]),
@@ -207,7 +211,7 @@ export const snapshot = internalQuery({
       },
       experiments,
       reliability: {
-        failedJobs: jobs.filter((job) => job.status === "failed").slice(0, 50),
+        failedJobs: failedJobs.slice(0, 50),
         slowScreens: eventCounts(allEvents, ["screen_load_slow"]),
         p95ScreenLoadMs,
         importFailureRate: failedImports.length / Math.max(1, importSuccesses + failedImports.length),

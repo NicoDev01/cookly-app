@@ -32,5 +32,5 @@ test("a chosen name survives the next Google login", () => {
 
 test("feedback is rate limited and not kept after delivery", () => {
   assert.match(read("convex/users.ts"), /consumeRateLimit\(ctx, user\._id, "feedback"\)/);
-  assert.match(read("convex/integrations.ts"), /!failed && job\.kind === "feedback" \? \{ payload: \{\} \}/);
+  assert.match(read("convex/integrations.ts"), /failed \? \{\} : \{ payload: \{\} \}/);
 });

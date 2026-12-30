@@ -94,15 +94,16 @@ export const finish = internalMutation({
   args: { id: v.id("integrationJobs"), error: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const job = await ctx.db.get(args.id);
-    if (!job) return;
+    // Ein erledigter Job hat keinen Payload mehr; eine verspätete Fehlermeldung darf ihn nicht wieder öffnen.
+    if (!job || job.status === "succeeded") return;
     const failed = Boolean(args.error);
     await ctx.db.patch(job._id, {
       status: failed && job.attempts < 5 ? "pending" : failed ? "failed" : "succeeded",
       lastError: args.error?.slice(0, 300),
       nextAttemptAt: Date.now() + Math.min(3_600_000, 2 ** job.attempts * 30_000),
       updatedAt: Date.now(),
-      // Zugestelltes Feedback liegt im Postfach; Nachricht und Adresse hier nicht aufbewahren.
-      ...(!failed && job.kind === "feedback" ? { payload: {} } : {}),
+      // Nach der Zustellung liest niemand mehr den Payload. Die Zeile bleibt: Ihr dedupeKey verhindert Doppelungen.
+      ...(failed ? {} : { payload: {} }),
     });
   },
 });
